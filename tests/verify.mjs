@@ -1380,6 +1380,67 @@ test('Multi-student registry supports isolated progress, Arabic search normaliza
   }
 });
 
+test('CloudSync module encodes/decodes Firestore docs cleanly and HintEngine.mergeCloudStudents keeps newest student data', () => {
+  const cloudPath = path.join(ROOT, 'js/cloud-sync.js');
+  const cfgPath = path.join(ROOT, 'js/firebase-config.js');
+  assert.ok(fs.existsSync(cloudPath), 'Missing js/cloud-sync.js');
+  assert.ok(fs.existsSync(cfgPath), 'Missing js/firebase-config.js');
+  execFileSync(process.execPath, ['--check', cloudPath], { stdio: 'pipe' });
+  execFileSync(process.execPath, ['--check', cfgPath], { stdio: 'pipe' });
+
+  const CloudSync = require(cloudPath);
+  assert.equal(CloudSync.isConfigured(), false, 'Should start unconfigured until Firebase keys are supplied');
+  const docId1 = CloudSync.makeDocId('احمد محمد');
+  const docId2 = CloudSync.makeDocId('احمد محمد');
+  assert.equal(docId1, docId2, 'makeDocId must be deterministic');
+  assert.match(docId1, /^st_[0-9a-f]{24}$/, 'makeDocId must be ASCII-safe');
+
+  const sampleSnap = {
+    key: 'احمد محمد',
+    name: 'أحمد محمد',
+    updatedAt: '2026-12-29T10:00:00.000Z',
+    sessions: [{ id: 's1', lessonId: 'u1-l1', completed: true, solvedAlone: true, attempts: [] }],
+    practice: { 'u1-l1': [{ correct: 5, total: 5, percentage: 100 }] },
+    independent: {}
+  };
+  const encoded = CloudSync.encodeSnapshotToFirestoreDoc(sampleSnap);
+  const decoded = CloudSync.decodeFirestoreDoc(encoded);
+  assert.equal(decoded.name, 'أحمد محمد');
+  assert.equal(decoded.sessions.length, 1);
+  assert.equal(decoded.practice['u1-l1'][0].percentage, 100);
+
+  const mockStorage = makeMockLocalStorage();
+  globalThis.localStorage = mockStorage;
+  try {
+    HintEngine.clearAllData();
+    // Local older record for Ahmed
+    HintEngine.setStudentName('أحمد محمد');
+    // Remote newer record for Ahmed + new remote student Mona
+    const merged = HintEngine.mergeCloudStudents([
+      decoded,
+      {
+        key: 'مني حسن',
+        name: 'منى حسن',
+        updatedAt: '2026-12-29T11:00:00.000Z',
+        sessions: [{ id: 's2', lessonId: 'u1-l1', completed: true, solvedAlone: true, attempts: [] }],
+        practice: {},
+        independent: {}
+      }
+    ]);
+    assert.ok(merged >= 1, 'Expected mergeCloudStudents to merge remote students');
+    const all = HintEngine.getAllStudentsSummaries(GRADE4_DATA.lessons);
+    assert.equal(all.length, 2, 'Expected both local & remote students after merge');
+    assert.ok(all.some((s) => s.studentName === 'منى حسن'), 'Remote student منى حسن missing after merge');
+    assert.equal(all.find((s) => s.studentName === 'أحمد محمد').overall.completedSessions, 1);
+    HintEngine.clearAllData();
+  } finally {
+    delete globalThis.localStorage;
+  }
+
+  const html = readText('index.html');
+  assert.ok(html.includes('js/firebase-config.js') && html.includes('js/cloud-sync.js'), 'index.html missing cloud sync scripts');
+});
+
 /* ============================ Summary ============================ */
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed (total ${passed + failed})`);

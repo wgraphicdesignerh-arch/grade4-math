@@ -1659,6 +1659,75 @@
     return out;
   }
 
+  function getActiveStudentSnapshot() {
+    var activeName = getStudentName();
+    if (!activeName) return null;
+    var key = normalizeStudentKey(activeName);
+    if (!key) return null;
+    return {
+      key: key,
+      name: activeName,
+      sessions: loadSessions(),
+      practice: loadPracticeResults(),
+      independent: loadIndependentResults(),
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  function getStudentSnapshotByKey(studentKeyOrName) {
+    var key = normalizeStudentKey(studentKeyOrName);
+    if (!key) return null;
+    syncActiveStudentToRegistry();
+    var reg = loadStudentsRegistry();
+    var entry = reg[key];
+    if (!entry || typeof entry !== 'object') return null;
+    return {
+      key: key,
+      name: String(entry.name || key),
+      sessions: Array.isArray(entry.sessions) ? entry.sessions : [],
+      practice: entry.practice && typeof entry.practice === 'object' ? entry.practice : {},
+      independent: entry.independent && typeof entry.independent === 'object' ? entry.independent : {},
+      updatedAt: String(entry.updatedAt || new Date().toISOString())
+    };
+  }
+
+  function mergeCloudStudents(remoteEntries) {
+    if (!Array.isArray(remoteEntries) || remoteEntries.length === 0) return 0;
+    syncActiveStudentToRegistry();
+    var reg = loadStudentsRegistry();
+    var mergedCount = 0;
+    for (var i = 0; i < remoteEntries.length; i++) {
+      var item = remoteEntries[i];
+      if (!item || typeof item !== 'object') continue;
+      var key = normalizeStudentKey(item.key || item.name);
+      var name = String(item.name || '').replace(/\s+/g, ' ').trim();
+      if (!key || !name) continue;
+      var existing = reg[key];
+      var remoteTs = String(item.updatedAt || '');
+      var localTs = existing ? String(existing.updatedAt || '') : '';
+      if (!existing || remoteTs >= localTs) {
+        reg[key] = {
+          name: name,
+          sessions: Array.isArray(item.sessions) ? item.sessions : [],
+          practice: item.practice && typeof item.practice === 'object' ? item.practice : {},
+          independent: item.independent && typeof item.independent === 'object' ? item.independent : {},
+          updatedAt: remoteTs || new Date().toISOString()
+        };
+        mergedCount++;
+      }
+    }
+    if (mergedCount > 0) {
+      saveStudentsRegistry(reg);
+      var activeKey = normalizeStudentKey(getStudentName());
+      if (activeKey && reg[activeKey]) {
+        safeWriteJson(STORAGE_KEYS.sessions, reg[activeKey].sessions);
+        safeWriteJson(STORAGE_KEYS.practice, reg[activeKey].practice);
+        safeWriteJson(STORAGE_KEYS.independent, reg[activeKey].independent);
+      }
+    }
+    return mergedCount;
+  }
+
   return {
     STORAGE_KEYS: STORAGE_KEYS,
     toWesternDigits: toWesternDigits,
@@ -1689,6 +1758,9 @@
     deleteStudent: deleteStudent,
     clearStudentData: clearStudentData,
     clearAllData: clearAllData,
+    getActiveStudentSnapshot: getActiveStudentSnapshot,
+    getStudentSnapshotByKey: getStudentSnapshotByKey,
+    mergeCloudStudents: mergeCloudStudents,
     getTeacherSummary: getTeacherSummary,
     getStudentSummaryByKey: getStudentSummaryByKey,
     getAllStudentsSummaries: getAllStudentsSummaries

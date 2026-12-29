@@ -4,6 +4,46 @@
   var DATA = window.GRADE4_DATA;
   var ENGINE = window.HintEngine;
   var SFX = window.SoundFX;
+  var CLOUD = window.CloudSync;
+
+  function pushActiveStudentToCloud(immediate) {
+    if (!CLOUD || typeof CLOUD.isConfigured !== 'function' || !CLOUD.isConfigured()) return;
+    if (!ENGINE || typeof ENGINE.getActiveStudentSnapshot !== 'function') return;
+    var snap = ENGINE.getActiveStudentSnapshot();
+    if (!snap) return;
+    if (immediate && typeof CLOUD.pushStudentRecord === 'function') {
+      CLOUD.pushStudentRecord(snap);
+    } else if (typeof CLOUD.schedulePush === 'function') {
+      CLOUD.schedulePush(snap);
+    }
+  }
+
+  function syncCloudStudentsForTeacher(forceRender) {
+    if (!CLOUD || typeof CLOUD.isConfigured !== 'function' || !CLOUD.isConfigured()) {
+      state.cloudSyncStatus = 'unconfigured';
+      return;
+    }
+    if (state.cloudSyncStatus === 'loading') return;
+    state.cloudSyncStatus = 'loading';
+    state.cloudSyncError = '';
+    if (forceRender && state.screen === 'teacher') render();
+    CLOUD.fetchAllStudents().then(function (res) {
+      if (res && res.ok) {
+        if (ENGINE && typeof ENGINE.mergeCloudStudents === 'function' && Array.isArray(res.students)) {
+          ENGINE.mergeCloudStudents(res.students);
+        }
+        state.cloudSyncStatus = 'ok';
+        state.cloudLastSyncAt = new Date().toISOString();
+        state.cloudSyncError = '';
+      } else {
+        state.cloudSyncStatus = 'error';
+        state.cloudSyncError = (res && res.status === 403)
+          ? 'قواعد الأمان في Firebase تمنع القراءة (تأكدي من Rules).'
+          : 'تعذّر الاتصال بالسحابة حالياً — يتم عرض البيانات المحفوظة محلياً.';
+      }
+      if (state.screen === 'teacher') render();
+    });
+  }
 
   var activeAudioEl = null;
   var audioPlaybackRate = 1;
@@ -269,6 +309,9 @@
     teacherSearchQuery: '',
     selectedStudentKey: null,
     showStudentDetails: false,
+    cloudSyncStatus: 'idle', // 'idle' | 'unconfigured' | 'loading' | 'ok' | 'error'
+    cloudLastSyncAt: '',
+    cloudSyncError: '',
     userRole: null, // null | 'student' | 'teacher'
     teacherUnlocked: false,
     independentFeedback: {},
@@ -495,6 +538,7 @@
     if (!state.activeSession) return;
     try {
       ENGINE.saveSession(state.activeSession);
+      pushActiveStudentToCloud(false);
     } catch (e) {
       // ignore storage quota errors gracefully
     }
@@ -770,6 +814,7 @@
       state.feedback = null;
       state.showStudentDetails = false;
       if (!opts.fromHash) setHash('#/teacher');
+      syncCloudStudentsForTeacher(false);
     }
 
     syncRoleUI();
@@ -901,6 +946,7 @@
           answers: answers,
           completedAt: new Date().toISOString()
         });
+        pushActiveStudentToCloud(true);
       } catch (e) {
         // ignore storage errors
       }
@@ -2318,6 +2364,35 @@
         '</div>'
       : '';
 
+    var cloudConfigured = CLOUD && typeof CLOUD.isConfigured === 'function' && CLOUD.isConfigured();
+    var cloudPillHtml = '';
+    if (!cloudConfigured) {
+      cloudPillHtml =
+        '<div class="teacher-cloud-bar is-offline no-print">' +
+          '<span><strong>وضع محلي:</strong> المزامنة السحابية غير مفعّلة بعد — تظهر حالياً نتائج هذا الجهاز فقط.</span>' +
+        '</div>';
+    } else if (state.cloudSyncStatus === 'loading') {
+      cloudPillHtml =
+        '<div class="teacher-cloud-bar is-loading no-print">' +
+          '<span>جاري تحديث قائمة الطلاب من السحابة...</span>' +
+        '</div>';
+    } else if (state.cloudSyncStatus === 'error') {
+      cloudPillHtml =
+        '<div class="teacher-cloud-bar is-error no-print">' +
+          '<span>' + escapeHtml(state.cloudSyncError || 'تعذّر الاتصال بالسحابة حالياً.') + '</span>' +
+          '<button type="button" class="btn btn-3d-copy btn-sm" id="teacher-cloud-refresh-btn">إعادة المحاولة ↻</button>' +
+        '</div>';
+    } else {
+      var syncTime = state.cloudLastSyncAt
+        ? formatDateTime(state.cloudLastSyncAt)
+        : '';
+      cloudPillHtml =
+        '<div class="teacher-cloud-bar is-ok no-print">' +
+          '<span><strong>متصل بالسحابة</strong> — تظهر نتائج جميع الطلاب من أجهزتهم' + (syncTime ? ' (آخر تحديث: ' + escapeHtml(syncTime) + ')' : '') + '</span>' +
+          '<button type="button" class="btn btn-3d-violet btn-sm" id="teacher-cloud-refresh-btn">تحديث القائمة ↻</button>' +
+        '</div>';
+    }
+
     appEl.innerHTML =
       '<section class="screen">' +
         '<div class="print-only-header"><h1>ملخص الطلاب — ذاكرتي الرياضية الذكية (SMART MATH MEMORY)</h1><p>اسم الطالب: ' + escapeHtml(studentDisplayName) + ' | تاريخ الطباعة: ' + escapeHtml(formatDateTime(new Date().toISOString())) + ' | حقوق الملكية للمعلمة هناء علي محمود</p></div>' +
@@ -2326,6 +2401,7 @@
           '<button type="button" class="btn btn-3d-pink btn-sm" id="lock-teacher-btn">خروج / تبديل المستخدم</button>' +
         '</div>' +
         '<div class="section-header-row"><div><h1 class="page-title">ملخص الطلاب</h1><p class="page-subtitle">ابحثي عن أي طالب بالاسم، اضغطي «عرض التفاصيل» لمشاهدة التقرير الكامل، أو احذفي أي اسم غير مطلوب.</p></div></div>' +
+        cloudPillHtml +
         summaryTableHtml +
         fullDetailsHtml +
       '</section>';
@@ -2805,6 +2881,11 @@
       return;
     }
 
+    if (target.closest('#teacher-cloud-refresh-btn')) {
+      syncCloudStudentsForTeacher(true);
+      return;
+    }
+
     if (target.closest('[data-open-teacher-summary]')) {
       navigate('teacher', null, { closeDrawer: true });
       return;
@@ -2847,7 +2928,10 @@
       : (ENGINE.checkAnswer ? !!ENGINE.checkAnswer(q, trimmed) : false);
 
     if (typeof ENGINE.saveIndependentAttempt === 'function') {
-      try { ENGINE.saveIndependentAttempt(lesson.id, q, trimmed, ok); } catch (e) { /* ignore */ }
+      try {
+        ENGINE.saveIndependentAttempt(lesson.id, q, trimmed, ok);
+        pushActiveStudentToCloud(true);
+      } catch (e) { /* ignore */ }
     }
 
     state.independentFeedback[qid] = ok
@@ -2928,6 +3012,9 @@
         if (ENGINE && typeof ENGINE.deleteStudent === 'function') {
           ENGINE.deleteStudent(delKey);
         }
+        if (CLOUD && typeof CLOUD.deleteStudentRemote === 'function') {
+          CLOUD.deleteStudentRemote(delKey);
+        }
       } catch (err) { /* ignore */ }
       if (state.selectedStudentKey === delKey) {
         state.selectedStudentKey = null;
@@ -2954,6 +3041,10 @@
       try {
         if (state.selectedStudentKey && ENGINE && typeof ENGINE.clearStudentData === 'function') {
           ENGINE.clearStudentData(state.selectedStudentKey);
+          if (CLOUD && typeof CLOUD.isConfigured === 'function' && CLOUD.isConfigured() && typeof ENGINE.getStudentSnapshotByKey === 'function') {
+            var clearedSnap = ENGINE.getStudentSnapshotByKey(state.selectedStudentKey);
+            if (clearedSnap) CLOUD.pushStudentRecord(clearedSnap);
+          }
         } else {
           ENGINE.clearAllData({ keepStudent: true });
         }
@@ -3063,6 +3154,7 @@
       }
       if (ENGINE && typeof ENGINE.setStudentName === 'function') {
         ENGINE.setStudentName(trimmed);
+        pushActiveStudentToCloud(true);
       }
       state.userRole = 'student';
       state.teacherUnlocked = false;

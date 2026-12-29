@@ -5124,3 +5124,44 @@ body {
     flex: 1 1 auto;
   }
 }
+
+/* Teacher Cloud Sync Status Bar */
+.teacher-cloud-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 16px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  border: 1.5px solid var(--purple-200);
+  background: var(--purple-50, #faf5ff);
+  color: var(--purple-900);
+}
+
+.teacher-cloud-bar.is-ok {
+  border-color: #6ee7b7;
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.teacher-cloud-bar.is-error {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.teacher-cloud-bar.is-offline {
+  border-color: #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.teacher-cloud-bar.is-loading {
+  border-color: #c4b5fd;
+  background: #f5f3ff;
+  color: #5b21b6;
+}
