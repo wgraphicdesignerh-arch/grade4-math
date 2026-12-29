@@ -1029,6 +1029,11 @@
     }).join('');
 
     var savedName = getSavedStudentName();
+    var heroHeading = state.userRole === 'teacher'
+      ? 'أهلاً بكِ يا معلمة هناء في ذاكرتي الرياضية الذكية!'
+      : (state.userRole === 'student' && savedName
+          ? 'أهلاً بك يا ' + escapeHtml(savedName) + ' في ذاكرتي الرياضية الذكية!'
+          : 'ذاكرتي الرياضية الذكية');
     appEl.innerHTML =
       '<section class="screen">' +
         '<div class="hero-banner">' +
@@ -1036,7 +1041,7 @@
           '<span class="hero-sparkle hero-sparkle-2" aria-hidden="true">★</span>' +
           '<div class="hero-copy">' +
             '<span class="hero-en-sub" dir="ltr">SMART MATH MEMORY</span>' +
-            '<h1 class="hero-title">' + (savedName ? 'أهلاً بك يا ' + escapeHtml(savedName) + ' في ذاكرتي الرياضية الذكية!' : 'ذاكرتي الرياضية الذكية') + '</h1>' +
+            '<h1 class="hero-title">' + heroHeading + '</h1>' +
             '<p class="hero-teacher">المعلمة هناء علي محمود</p>' +
             '<p class="hero-tagline">(أفهم اليوم.. أتذكر غداً.. أحل بمفردي)</p>' +
             '<p class="hero-promise">إرشاد خطوة بخطوة يساعدك تفهم وتحل بنفسك.</p>' +
@@ -2850,7 +2855,7 @@
         syncRoleUI();
         closeStudentGate();
         if (SFX && SFX.playCorrect) SFX.playCorrect();
-        navigate('teacher');
+        navigate('home');
       } else {
         if (gateTeacherErrorEl) {
           gateTeacherErrorEl.textContent = 'كلمة المرور غير صحيحة — حاولي مرة أخرى.';
