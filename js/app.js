@@ -976,6 +976,7 @@
           '<div class="hero-copy">' +
             '<span class="hero-en-sub" dir="ltr">SMART MATH MEMORY</span>' +
             '<h1 class="hero-title">' + (savedName ? 'أهلاً بك يا ' + escapeHtml(savedName) + ' في ذاكرتي الرياضية الذكية!' : 'ذاكرتي الرياضية الذكية') + '</h1>' +
+            '<p class="hero-teacher">المعلمة هناء علي محمود</p>' +
             '<p class="hero-tagline">(أفهم اليوم.. أتذكر غداً.. أحل بمفردي)</p>' +
             '<p class="hero-promise">إرشاد خطوة بخطوة يساعدك تفهم وتحل بنفسك.</p>' +
           '</div>' +
@@ -2149,7 +2150,7 @@
 
     appEl.innerHTML =
       '<section class="screen">' +
-        '<div class="print-only-header"><h1>ملخص الطالب — ذاكرتي الرياضية الذكية (SMART MATH MEMORY)</h1><p>اسم الطالب: ' + escapeHtml(studentDisplayName) + ' | تاريخ الطباعة: ' + escapeHtml(formatDateTime(new Date().toISOString())) + ' | حقوق الملكية للأستاذة هناء علي محمود</p></div>' +
+        '<div class="print-only-header"><h1>ملخص الطالب — ذاكرتي الرياضية الذكية (SMART MATH MEMORY)</h1><p>اسم الطالب: ' + escapeHtml(studentDisplayName) + ' | تاريخ الطباعة: ' + escapeHtml(formatDateTime(new Date().toISOString())) + ' | حقوق الملكية للمعلمة هناء علي محمود</p></div>' +
         '<div class="teacher-unlocked-topbar no-print">' +
           '<button type="button" class="back-btn-inline btn-3d-copy" data-go-home>' + iconArrowBack() + '<span>العودة للرئيسية</span></button>' +
           '<button type="button" class="btn btn-3d-pink btn-sm" id="lock-teacher-btn">قفل الملخص</button>' +

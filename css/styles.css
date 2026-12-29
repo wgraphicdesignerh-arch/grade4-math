@@ -4608,6 +4608,18 @@ body {
   display: block;
 }
 
+.student-gate-teacher {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(126, 34, 206, 0.1), rgba(219, 39, 119, 0.1));
+  border: 1px solid rgba(126, 34, 206, 0.22);
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--purple-700, #7e22ce);
+}
+
 .student-gate-tagline {
   margin: 0 0 6px;
   font-size: 0.98rem;
@@ -4629,6 +4641,37 @@ body {
   letter-spacing: 1.4px;
   color: #fde047;
   margin-bottom: 6px;
+}
+
+.brand-teacher {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--pink-700, #be185d);
+  line-height: 1.25;
+  margin-top: 1px;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .brand-teacher {
+    font-size: 0.66rem;
+  }
+}
+
+.hero-teacher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 10px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(253, 224, 71, 0.55);
+  font-size: 1rem;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(30, 12, 56, 0.45);
 }
 
 .hero-tagline {

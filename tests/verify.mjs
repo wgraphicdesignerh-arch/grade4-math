@@ -987,9 +987,11 @@ test('index.html has dir="rtl", lang="ar", exact script order, new SMART MATH ME
   assert.ok(!html.includes('حصة مبهرة'), 'index.html must not contain old brand حصة مبهرة');
   assert.ok(html.includes('ذاكرتي الرياضية الذكية'), 'index.html missing new Arabic brand name');
   assert.ok(html.includes('SMART MATH MEMORY'), 'index.html missing SMART MATH MEMORY');
-  assert.ok(html.includes('حقوق الملكية للأستاذة هناء علي محمود'), 'index.html missing copyright line');
+  assert.ok(html.includes('المعلمة هناء علي محمود'), 'index.html missing teacher name');
+  assert.ok(html.includes('حقوق الملكية للمعلمة هناء علي محمود'), 'index.html missing updated copyright line');
+  assert.ok(!html.includes('للأستاذة'), 'index.html must not contain old للأستاذة wording');
 
-  const iData = html.indexOf('src="js/data-lessons.js"');
+  const iData = html.search(/src="js\/data-lessons\.js(?:\?[^"]*)?"/);
   const iExtra = EXTRA_DATA_MODULES.map((rel) => html.indexOf(`src="${rel}"`));
   const iEngine = html.indexOf('src="js/hint-engine.js"');
   const iApp = html.search(/src="js\/app\.js(?:\?[^"]*)?"/);
