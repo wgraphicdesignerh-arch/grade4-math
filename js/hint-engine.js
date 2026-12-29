@@ -29,7 +29,8 @@
     sessions: 'g4_math_hints_sessions_v1',
     practice: 'g4_math_hints_practice_v1',
     independent: 'g4_math_hints_independent_v1',
-    student: 'g4_math_hints_student_v1'
+    student: 'g4_math_hints_student_v1',
+    students: 'g4_math_hints_students_v1'
   };
 
   var ARABIC_INDIC_ZERO = 0x0660; // '٠'
@@ -1002,6 +1003,7 @@
       sessions.push(copy);
     }
     safeWriteJson(STORAGE_KEYS.sessions, sessions);
+    syncActiveStudentToRegistry();
     return copy;
   }
 
@@ -1019,6 +1021,7 @@
     });
     if (next.length === sessions.length) return false;
     safeWriteJson(STORAGE_KEYS.sessions, next);
+    syncActiveStudentToRegistry();
     return true;
   }
 
@@ -1047,6 +1050,7 @@
     };
     all[lessonId].push(record);
     safeWriteJson(STORAGE_KEYS.practice, all);
+    syncActiveStudentToRegistry();
     return record;
   }
 
@@ -1094,6 +1098,7 @@
     };
     all[lessonId][qId] = record;
     safeWriteJson(STORAGE_KEYS.independent, all);
+    syncActiveStudentToRegistry();
     return Object.assign({}, record, { attempts: attempts.slice() });
   }
 
@@ -1101,6 +1106,44 @@
     var all = loadIndependentResults();
     var map = all[lessonId];
     return map && typeof map === 'object' && !Array.isArray(map) ? map : {};
+  }
+
+  function normalizeStudentKey(name) {
+    if (name === null || name === undefined) return '';
+    return String(name)
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function loadStudentsRegistry() {
+    var data = safeReadJson(STORAGE_KEYS.students, {});
+    return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+  }
+
+  function saveStudentsRegistry(registry) {
+    safeWriteJson(STORAGE_KEYS.students, registry && typeof registry === 'object' ? registry : {});
+  }
+
+  function syncActiveStudentToRegistry() {
+    var activeName = getStudentName();
+    if (!activeName) return null;
+    var key = normalizeStudentKey(activeName);
+    if (!key) return null;
+    var reg = loadStudentsRegistry();
+    reg[key] = {
+      name: activeName,
+      sessions: loadSessions(),
+      practice: loadPracticeResults(),
+      independent: loadIndependentResults(),
+      updatedAt: new Date().toISOString()
+    };
+    saveStudentsRegistry(reg);
+    return key;
   }
 
   function getStudentName() {
@@ -1123,13 +1166,61 @@
       cleaned = cleaned.slice(0, 60).trim();
     }
     var storage = getStorage();
+    var prevName = getStudentName();
+    var prevKey = normalizeStudentKey(prevName);
+    var nextKey = normalizeStudentKey(cleaned);
+
     if (storage) {
       try {
-        if (cleaned) {
+        var reg = loadStudentsRegistry();
+        if (prevKey) {
+          reg[prevKey] = {
+            name: prevName,
+            sessions: loadSessions(),
+            practice: loadPracticeResults(),
+            independent: loadIndependentResults(),
+            updatedAt: new Date().toISOString()
+          };
+        }
+
+        if (cleaned && nextKey) {
+          if (nextKey !== prevKey) {
+            var existing = reg[nextKey];
+            if (existing && typeof existing === 'object') {
+              safeWriteJson(STORAGE_KEYS.sessions, Array.isArray(existing.sessions) ? existing.sessions : []);
+              safeWriteJson(STORAGE_KEYS.practice, existing.practice && typeof existing.practice === 'object' ? existing.practice : {});
+              safeWriteJson(STORAGE_KEYS.independent, existing.independent && typeof existing.independent === 'object' ? existing.independent : {});
+              existing.name = cleaned;
+              existing.updatedAt = new Date().toISOString();
+            } else {
+              safeWriteJson(STORAGE_KEYS.sessions, []);
+              safeWriteJson(STORAGE_KEYS.practice, {});
+              safeWriteJson(STORAGE_KEYS.independent, {});
+              reg[nextKey] = {
+                name: cleaned,
+                sessions: [],
+                practice: {},
+                independent: {},
+                updatedAt: new Date().toISOString()
+              };
+            }
+          } else if (reg[nextKey]) {
+            reg[nextKey].name = cleaned;
+            reg[nextKey].updatedAt = new Date().toISOString();
+          } else {
+            reg[nextKey] = {
+              name: cleaned,
+              sessions: loadSessions(),
+              practice: loadPracticeResults(),
+              independent: loadIndependentResults(),
+              updatedAt: new Date().toISOString()
+            };
+          }
           storage.setItem(STORAGE_KEYS.student, cleaned);
         } else {
           storage.removeItem(STORAGE_KEYS.student);
         }
+        saveStudentsRegistry(reg);
       } catch (err) {
         // ignore storage errors in restricted environments
       }
@@ -1148,6 +1239,81 @@
     }
   }
 
+  function getStudentsList() {
+    syncActiveStudentToRegistry();
+    var reg = loadStudentsRegistry();
+    var keys = Object.keys(reg);
+    return keys.map(function (k) {
+      var entry = reg[k] || {};
+      return {
+        key: k,
+        name: String(entry.name || k),
+        updatedAt: String(entry.updatedAt || '')
+      };
+    }).sort(function (a, b) {
+      return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+    });
+  }
+
+  function deleteStudent(studentKeyOrName) {
+    var key = normalizeStudentKey(studentKeyOrName);
+    if (!key) return false;
+    var reg = loadStudentsRegistry();
+    var activeName = getStudentName();
+    var activeKey = normalizeStudentKey(activeName);
+    var storage = getStorage();
+    if (key === '__legacy__') {
+      if (storage) {
+        try {
+          storage.removeItem(STORAGE_KEYS.sessions);
+          storage.removeItem(STORAGE_KEYS.practice);
+          storage.removeItem(STORAGE_KEYS.independent);
+        } catch (err) { /* ignore */ }
+      }
+      return true;
+    }
+    var existed = Object.prototype.hasOwnProperty.call(reg, key) || (activeKey && activeKey === key);
+    if (!existed) return false;
+    delete reg[key];
+    saveStudentsRegistry(reg);
+    if (activeKey && activeKey === key && storage) {
+      try {
+        storage.removeItem(STORAGE_KEYS.sessions);
+        storage.removeItem(STORAGE_KEYS.practice);
+        storage.removeItem(STORAGE_KEYS.independent);
+        storage.removeItem(STORAGE_KEYS.student);
+      } catch (err) {
+        // ignore
+      }
+    }
+    return true;
+  }
+
+  function clearStudentData(studentKeyOrName) {
+    var key = normalizeStudentKey(studentKeyOrName);
+    if (!key) return false;
+    if (key === '__legacy__') {
+      safeWriteJson(STORAGE_KEYS.sessions, []);
+      safeWriteJson(STORAGE_KEYS.practice, {});
+      safeWriteJson(STORAGE_KEYS.independent, {});
+      return true;
+    }
+    syncActiveStudentToRegistry();
+    var reg = loadStudentsRegistry();
+    if (!Object.prototype.hasOwnProperty.call(reg, key)) return false;
+    reg[key].sessions = [];
+    reg[key].practice = {};
+    reg[key].independent = {};
+    reg[key].updatedAt = new Date().toISOString();
+    saveStudentsRegistry(reg);
+    if (normalizeStudentKey(getStudentName()) === key) {
+      safeWriteJson(STORAGE_KEYS.sessions, []);
+      safeWriteJson(STORAGE_KEYS.practice, {});
+      safeWriteJson(STORAGE_KEYS.independent, {});
+    }
+    return true;
+  }
+
   function clearAllData(options) {
     var storage = getStorage();
     if (!storage) return false;
@@ -1156,8 +1322,23 @@
       storage.removeItem(STORAGE_KEYS.sessions);
       storage.removeItem(STORAGE_KEYS.practice);
       storage.removeItem(STORAGE_KEYS.independent);
-      if (!opts.keepStudent) {
+      if (opts.keepStudent) {
+        var activeName = getStudentName();
+        var activeKey = normalizeStudentKey(activeName);
+        if (activeKey) {
+          var reg = loadStudentsRegistry();
+          reg[activeKey] = {
+            name: activeName,
+            sessions: [],
+            practice: {},
+            independent: {},
+            updatedAt: new Date().toISOString()
+          };
+          saveStudentsRegistry(reg);
+        }
+      } else {
         storage.removeItem(STORAGE_KEYS.student);
+        storage.removeItem(STORAGE_KEYS.students);
       }
       return true;
     } catch (err) {
@@ -1167,22 +1348,17 @@
 
   /* ============================ Teacher Summary ============================ */
 
-  /**
-   * Aggregate sessions and practice results into a teacher summary report.
-   * Mastery rule:
-   *   mastered = (completedSessions >= 1 && solvedAloneCount >= 1)
-   *           || (completedSessions >= 2 && bestPracticePct >= 80)
-   */
-  function getTeacherSummary(lessons) {
+  function buildSummaryFromData(studentName, allSessions, allPractice, allIndependent, lessons, meta) {
     var lessonList = Array.isArray(lessons) ? lessons : [];
-    var allSessions = loadSessions();
-    var allPractice = loadPracticeResults();
-    var allIndependent = loadIndependentResults();
+    var sessionsArr = Array.isArray(allSessions) ? allSessions : [];
+    var practiceMap = allPractice && typeof allPractice === 'object' ? allPractice : {};
+    var independentMap = allIndependent && typeof allIndependent === 'object' ? allIndependent : {};
+    var extra = meta && typeof meta === 'object' ? meta : {};
 
     var totalPracticeRuns = 0;
-    var practiceKeys = Object.keys(allPractice);
+    var practiceKeys = Object.keys(practiceMap);
     for (var pk = 0; pk < practiceKeys.length; pk++) {
-      var list = allPractice[practiceKeys[pk]];
+      var list = practiceMap[practiceKeys[pk]];
       if (Array.isArray(list)) {
         totalPracticeRuns += list.length;
       }
@@ -1194,7 +1370,7 @@
     var totalWrongAttempts = 0;
     var byLesson = lessonList.map(function (lesson) {
       var lessonId = lesson.id;
-      var sessions = allSessions
+      var sessions = sessionsArr
         .filter(function (s) { return s && s.lessonId === lessonId; })
         .slice()
         .sort(function (a, b) {
@@ -1249,7 +1425,7 @@
           return (Number(a.hintOrder) || 0) - (Number(b.hintOrder) || 0);
         });
 
-      var lessonPractice = Array.isArray(allPractice[lessonId]) ? allPractice[lessonId] : [];
+      var lessonPractice = Array.isArray(practiceMap[lessonId]) ? practiceMap[lessonId] : [];
       var practiceRuns = lessonPractice.length;
       var bestPracticePct = 0;
       for (var p = 0; p < lessonPractice.length; p++) {
@@ -1276,8 +1452,8 @@
         masteryReason = 'أكمل ' + completedSessions + ' مسألة؛ يحتاج لحل مسألة بمفرده أو إكمال مسألتين مع نتيجة 80% فأكثر في التدريب';
       }
 
-      var lessonIndMap = (allIndependent[lessonId] && typeof allIndependent[lessonId] === 'object' && !Array.isArray(allIndependent[lessonId]))
-        ? allIndependent[lessonId]
+      var lessonIndMap = (independentMap[lessonId] && typeof independentMap[lessonId] === 'object' && !Array.isArray(independentMap[lessonId]))
+        ? independentMap[lessonId]
         : {};
       var independentTotal = Array.isArray(lesson.independentQuestions) ? lesson.independentQuestions.length : 5;
       var independentSolvedCount = 0;
@@ -1371,8 +1547,8 @@
     var overallCompleted = 0;
     var overallSolvedAlone = 0;
     var overallHintsUsed = 0;
-    for (var k = 0; k < allSessions.length; k++) {
-      var sess = allSessions[k];
+    for (var k = 0; k < sessionsArr.length; k++) {
+      var sess = sessionsArr[k];
       if (!sess) continue;
       if (sess.completed) {
         overallCompleted += 1;
@@ -1387,9 +1563,11 @@
       : 0;
 
     return {
-      studentName: getStudentName(),
+      key: extra.key || normalizeStudentKey(studentName),
+      studentName: studentName || '',
+      updatedAt: extra.updatedAt || '',
       overall: {
-        totalSessions: allSessions.length,
+        totalSessions: sessionsArr.length,
         completedSessions: overallCompleted,
         solvedAloneCount: overallSolvedAlone,
         totalHintsUsed: overallHintsUsed,
@@ -1405,11 +1583,88 @@
     };
   }
 
+  /**
+   * Aggregate sessions and practice results into a teacher summary report.
+   */
+  function getTeacherSummary(lessons) {
+    return buildSummaryFromData(
+      getStudentName(),
+      loadSessions(),
+      loadPracticeResults(),
+      loadIndependentResults(),
+      lessons
+    );
+  }
+
+  function getStudentSummaryByKey(studentKey, lessons) {
+    var key = normalizeStudentKey(studentKey);
+    if (!key) return null;
+    if (key === '__legacy__') {
+      return buildSummaryFromData(
+        'طالب غير مسمى',
+        loadSessions(),
+        loadPracticeResults(),
+        loadIndependentResults(),
+        lessons,
+        { key: '__legacy__', updatedAt: '' }
+      );
+    }
+    syncActiveStudentToRegistry();
+    var reg = loadStudentsRegistry();
+    var entry = reg[key];
+    if (!entry || typeof entry !== 'object') return null;
+    return buildSummaryFromData(
+      entry.name || key,
+      entry.sessions,
+      entry.practice,
+      entry.independent,
+      lessons,
+      { key: key, updatedAt: entry.updatedAt || '' }
+    );
+  }
+
+  function getAllStudentsSummaries(lessons) {
+    syncActiveStudentToRegistry();
+    var reg = loadStudentsRegistry();
+    var keys = Object.keys(reg);
+    var out = keys.map(function (k) {
+      var entry = reg[k] || {};
+      return buildSummaryFromData(
+        entry.name || k,
+        entry.sessions,
+        entry.practice,
+        entry.independent,
+        lessons,
+        { key: k, updatedAt: entry.updatedAt || '' }
+      );
+    }).sort(function (a, b) {
+      return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+    });
+
+    if (out.length === 0) {
+      var legacySessions = loadSessions();
+      var legacyPractice = loadPracticeResults();
+      var legacyInd = loadIndependentResults();
+      if (legacySessions.length > 0 || Object.keys(legacyPractice).length > 0 || Object.keys(legacyInd).length > 0) {
+        out.push(buildSummaryFromData(
+          'طالب غير مسمى',
+          legacySessions,
+          legacyPractice,
+          legacyInd,
+          lessons,
+          { key: '__legacy__', updatedAt: '' }
+        ));
+      }
+    }
+    return out;
+  }
+
   return {
     STORAGE_KEYS: STORAGE_KEYS,
     toWesternDigits: toWesternDigits,
     toArabicDigits: toArabicDigits,
     normalizeAnswer: normalizeAnswer,
+    normalizeStudentKey: normalizeStudentKey,
     checkAnswer: checkAnswer,
     buildCustomProblem: buildCustomProblem,
     createSession: createSession,
@@ -1430,7 +1685,12 @@
     getStudentName: getStudentName,
     setStudentName: setStudentName,
     clearStudentName: clearStudentName,
+    getStudentsList: getStudentsList,
+    deleteStudent: deleteStudent,
+    clearStudentData: clearStudentData,
     clearAllData: clearAllData,
-    getTeacherSummary: getTeacherSummary
+    getTeacherSummary: getTeacherSummary,
+    getStudentSummaryByKey: getStudentSummaryByKey,
+    getAllStudentsSummaries: getAllStudentsSummaries
   };
 });

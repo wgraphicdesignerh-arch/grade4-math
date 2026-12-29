@@ -4951,3 +4951,89 @@ body {
   background: var(--pink-100, #fce7f3) !important;
   color: var(--pink-700, #be185d) !important;
 }
+
+/* Teacher Student Search & Delete Controls */
+.teacher-search-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1.5px solid var(--purple-100, #f3e8ff);
+  background: linear-gradient(135deg, #faf5ff 0%, #fdf2f8 100%);
+}
+
+.teacher-search-input-wrap {
+  position: relative;
+  flex: 1 1 240px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.teacher-search-icon {
+  position: absolute;
+  right: 13px;
+  color: var(--purple-600, #9333ea);
+  pointer-events: none;
+}
+
+.teacher-search-input {
+  width: 100%;
+  padding-right: 40px !important;
+  padding-left: 38px !important;
+  min-height: 44px;
+  font-size: 0.96rem;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.teacher-search-clear-btn {
+  position: absolute;
+  left: 8px;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: var(--purple-100, #f3e8ff);
+  color: var(--purple-800, #6b21a8);
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.teacher-search-clear-btn:hover {
+  background: var(--purple-200, #e9d5ff);
+}
+
+.teacher-count-badge {
+  flex-shrink: 0;
+  font-size: 0.88rem;
+  padding: 6px 12px;
+}
+
+.sst-row.is-selected {
+  background: rgba(147, 51, 234, 0.06);
+}
+
+.sst-delete-cell {
+  white-space: nowrap;
+}
+
+.sst-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sst-empty-row td {
+  text-align: center;
+  padding: 26px 16px !important;
+  color: var(--ink-soft);
+  font-weight: 700;
+}

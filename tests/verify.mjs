@@ -993,7 +993,7 @@ test('index.html has dir="rtl", lang="ar", exact script order, new SMART MATH ME
 
   const iData = html.search(/src="js\/data-lessons\.js(?:\?[^"]*)?"/);
   const iExtra = EXTRA_DATA_MODULES.map((rel) => html.indexOf(`src="${rel}"`));
-  const iEngine = html.indexOf('src="js/hint-engine.js"');
+  const iEngine = html.search(/src="js\/hint-engine\.js(?:\?[^"]*)?"/);
   const iApp = html.search(/src="js\/app\.js(?:\?[^"]*)?"/);
   assert.ok(iData !== -1 && iEngine !== -1 && iApp !== -1, 'Missing required script tags');
   iExtra.forEach((idx, k) => {
@@ -1159,7 +1159,7 @@ test('js/app.js has zero external URLs, no "المنهج المصري", all 5 sc
   assert.ok(app.includes('student-profile-card') && app.includes('نسبة النجاح'), 'js/app.js missing student profile card / نسبة النجاح');
   assert.ok(
     app.includes('student-summary-table') &&
-      app.includes('data-toggle-student-details') &&
+      app.includes('data-toggle-student-key') &&
       app.includes('عرض التفاصيل') &&
       app.includes('student-full-details'),
     'js/app.js missing collapsible student summary overview table'
@@ -1253,7 +1253,7 @@ test('js/data-book-pages.js syntax, attach, all 154 textbook JPEGs (77 lessons) 
   const html = readText('index.html');
   const iLastExtra = html.indexOf('src="js/data-term2-units11-14.js"');
   const iBook = html.indexOf('src="js/data-book-pages.js"');
-  const iEngine = html.indexOf('src="js/hint-engine.js"');
+  const iEngine = html.search(/src="js\/hint-engine\.js(?:\?[^"]*)?"/);
   assert.ok(iLastExtra !== -1 && iBook !== -1 && iEngine !== -1);
   assert.ok(iLastExtra < iBook && iBook < iEngine, 'data-book-pages.js must load right after data-term2-units11-14.js and before hint-engine.js');
 
@@ -1293,7 +1293,7 @@ test('js/data-audio.js, all 77 MP3 teacher voice files, js/sound-fx.js, player, 
   const iBook = html.indexOf('src="js/data-book-pages.js"');
   const iAudio = html.indexOf('src="js/data-audio.js"');
   const iSfx = html.indexOf('src="js/sound-fx.js"');
-  const iEngine = html.indexOf('src="js/hint-engine.js"');
+  const iEngine = html.search(/src="js\/hint-engine\.js(?:\?[^"]*)?"/);
   assert.ok(iBook < iAudio && iAudio < iSfx && iSfx < iEngine, 'data-audio.js and sound-fx.js load order invalid');
 
   const app = readText('js/app.js');
@@ -1334,6 +1334,47 @@ test('Welcome gate has طالب & المعلمة buttons, paste support, and no 
   assert.ok(!appSrc.includes('function renderTeacherLock'), 'Old renderTeacherLock inside ملخص الطلاب must be removed');
   assert.ok(appSrc.includes("openStudentGate('', 'choose')"), 'Boot must always open the welcome role-choice gate');
   assert.ok(appSrc.includes("state.userRole !== 'teacher'"), 'Teacher summary route must guard by teacher role');
+});
+
+test('Multi-student registry supports isolated progress, Arabic search normalization, and deleting individual students', () => {
+  const mockStorage = makeMockLocalStorage();
+  globalThis.localStorage = mockStorage;
+  try {
+    HintEngine.clearAllData();
+    const mm = GRADE4_DATA.lessons.find((l) => l.id === 'multiply-multiples-of-10');
+
+    // Student 1 solves 1 problem
+    HintEngine.setStudentName('أحمد محمد');
+    let s1 = HintEngine.createSession(mm.id, mm.problems[0], { startedAt: '2026-01-01T10:00:00.000Z' });
+    for (const ans of ['1', '6', '60']) s1 = HintEngine.submitHintAnswer(s1, mm.problems[0], ans).session;
+    HintEngine.saveSession(s1);
+
+    // Student 2 solves nothing yet
+    HintEngine.setStudentName('سارة علي');
+    assert.equal(HintEngine.loadSessions().length, 0, 'New student must start with clean sessions');
+
+    const all = HintEngine.getAllStudentsSummaries(GRADE4_DATA.lessons);
+    assert.equal(all.length, 2, 'Expected 2 registered students');
+    assert.equal(HintEngine.normalizeStudentKey('احمد محمد'), HintEngine.normalizeStudentKey('أحمد محمد'));
+
+    // Delete Student 2 (active)
+    assert.equal(HintEngine.deleteStudent('سارة علي'), true);
+    assert.equal(HintEngine.getStudentName(), '', 'Deleting active student clears active student name');
+    const after = HintEngine.getAllStudentsSummaries(GRADE4_DATA.lessons);
+    assert.equal(after.length, 1, 'Expected 1 student remaining');
+    assert.equal(after[0].studentName, 'أحمد محمد');
+    assert.equal(after[0].overall.completedSessions, 1, 'Student 1 progress must remain intact');
+
+    // Verify UI hooks in app.js
+    const appSrc = readText('js/app.js');
+    assert.ok(appSrc.includes('id="teacher-student-search"'), 'Missing teacher search input');
+    assert.ok(appSrc.includes('confirm-delete-student'), 'Missing delete student confirmation modal');
+    assert.ok(appSrc.includes('data-delete-student-key'), 'Missing delete student button');
+
+    HintEngine.clearAllData();
+  } finally {
+    delete globalThis.localStorage;
+  }
 });
 
 /* ============================ Summary ============================ */

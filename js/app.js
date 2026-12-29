@@ -266,6 +266,8 @@
     customError: null,
     practice: null,
     teacherFilter: 'all',
+    teacherSearchQuery: '',
+    selectedStudentKey: null,
     showStudentDetails: false,
     userRole: null, // null | 'student' | 'teacher'
     teacherUnlocked: false,
@@ -1955,13 +1957,132 @@
       '</section>';
   }
 
+  function normalizeStudentSearch(val) {
+    if (ENGINE && typeof ENGINE.normalizeStudentKey === 'function') {
+      return ENGINE.normalizeStudentKey(val);
+    }
+    return String(val || '')
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function getTeacherStudentsList(fallbackSummary) {
+    if (ENGINE && typeof ENGINE.getAllStudentsSummaries === 'function') {
+      return ENGINE.getAllStudentsSummaries(allLessons);
+    }
+    return fallbackSummary ? [fallbackSummary] : [];
+  }
+
+  function buildTeacherStudentRowsHtml(students, query, selectedKey, detailsOpen) {
+    var normQ = normalizeStudentSearch(query);
+    var filtered = normQ
+      ? students.filter(function (st) {
+          return normalizeStudentSearch(st.studentName || '').indexOf(normQ) !== -1;
+        })
+      : students.slice();
+
+    if (students.length === 0) {
+      return {
+        filteredCount: 0,
+        html:
+          '<tr class="sst-empty-row">' +
+            '<td colspan="4">لا يوجد طلاب مسجلون حتى الآن. عندما يدخل أي طالب ويكتب اسمه سيظهر هنا تلقائياً.</td>' +
+          '</tr>'
+      };
+    }
+
+    if (filtered.length === 0) {
+      return {
+        filteredCount: 0,
+        html:
+          '<tr class="sst-empty-row">' +
+            '<td colspan="4">لا يوجد طالب باسم «' + escapeHtml(query) + '» — جرّبي كتابة جزء من الاسم.</td>' +
+          '</tr>'
+      };
+    }
+
+    var rowsHtml = filtered.map(function (st, idx) {
+      var ov = st.overall || {};
+      var pct = Number(ov.overallSuccessPct) || 0;
+      var stHasData = (ov.totalSessions || 0) > 0 || (ov.totalPracticeRuns || 0) > 0 || (ov.independentSolvedTotal || 0) > 0 || (ov.totalWrongAttempts || 0) > 0 || (ov.totalCorrectAttempts || 0) > 0;
+      var badgeCls = pct >= 80 ? 'badge-emerald' : (pct >= 50 ? 'badge-amber' : (stHasData ? 'badge-coral' : 'badge-muted'));
+      var stKey = st.key || normalizeStudentSearch(st.studentName || '') || ('student-' + idx);
+      var stName = st.studentName || 'طالب بدون اسم';
+      var isOpen = detailsOpen && selectedKey === stKey;
+      return (
+        '<tr class="sst-row' + (isOpen ? ' is-selected' : '') + '">' +
+          '<td class="sst-name-cell">' +
+            '<span class="sst-avatar-svg" aria-hidden="true">' + svgBrandEmblem(40, 'sstEmblemGrad' + idx) + '</span>' +
+            '<span class="sst-name">' + escapeHtml(stName) + '</span>' +
+          '</td>' +
+          '<td><span class="badge ' + badgeCls + ' sst-pct-badge" dir="ltr" style="unicode-bidi:isolate;">' + escapeHtml(toArabic(pct)) + '%</span></td>' +
+          '<td><button type="button" class="btn ' + (isOpen ? 'btn-3d-copy' : 'btn-3d-violet') + ' btn-sm sst-details-btn" data-toggle-student-key="' + escapeHtml(stKey) + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '" aria-controls="student-full-details">' +
+            (isOpen ? 'إخفاء التفاصيل ▲' : 'عرض التفاصيل ▼') +
+          '</button></td>' +
+          '<td class="sst-delete-cell"><button type="button" class="btn btn-soft-danger btn-sm sst-delete-btn" data-delete-student-key="' + escapeHtml(stKey) + '" data-delete-student-name="' + escapeHtml(stName) + '" aria-label="حذف ' + escapeHtml(stName) + '">' +
+            '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>' +
+            '<span>حذف</span>' +
+          '</button></td>' +
+        '</tr>'
+      );
+    }).join('');
+
+    return {
+      filteredCount: filtered.length,
+      html: rowsHtml
+    };
+  }
+
+  function formatStudentCountLabel(filteredCount, totalCount, query) {
+    var hasQ = !!normalizeStudentSearch(query);
+    if (totalCount === 0) return 'إجمالي الطلاب: 0';
+    if (hasQ) return 'عرض ' + toArabic(filteredCount) + ' من ' + toArabic(totalCount);
+    return 'إجمالي الطلاب: ' + toArabic(totalCount);
+  }
+
+  function updateTeacherSearchResults() {
+    var tbody = document.getElementById('teacher-students-tbody');
+    var countEl = document.getElementById('teacher-student-count');
+    var clearBtn = document.getElementById('teacher-search-clear');
+    if (clearBtn) clearBtn.classList.toggle('hidden', !state.teacherSearchQuery);
+    if (!tbody) return;
+    var studentsList = getTeacherStudentsList(getSafeSummary());
+    var rowsRes = buildTeacherStudentRowsHtml(studentsList, state.teacherSearchQuery, state.selectedStudentKey, !!state.showStudentDetails);
+    tbody.innerHTML = rowsRes.html;
+    if (countEl) {
+      countEl.textContent = formatStudentCountLabel(rowsRes.filteredCount, studentsList.length, state.teacherSearchQuery);
+    }
+  }
+
   function renderTeacher(summary) {
     if (state.userRole !== 'teacher' || !state.teacherUnlocked) {
       navigate('home');
       return;
     }
-    var overall = summary.overall || {};
-    var allByLesson = Array.isArray(summary.byLesson) ? summary.byLesson : [];
+
+    var studentsList = getTeacherStudentsList(summary);
+    var selectedSummary = null;
+    if (state.showStudentDetails && state.selectedStudentKey) {
+      for (var si = 0; si < studentsList.length; si++) {
+        if (studentsList[si].key === state.selectedStudentKey) {
+          selectedSummary = studentsList[si];
+          break;
+        }
+      }
+      if (!selectedSummary) {
+        state.selectedStudentKey = null;
+        state.showStudentDetails = false;
+      }
+    }
+
+    var activeSummary = selectedSummary || summary || {};
+    var overall = activeSummary.overall || {};
+    var allByLesson = Array.isArray(activeSummary.byLesson) ? activeSummary.byLesson : [];
 
     var filter = state.teacherFilter;
     var visibleLessons = allByLesson.filter(function (bl) {
@@ -1970,7 +2091,7 @@
     });
 
     var hasAnyData = (overall.totalSessions || 0) > 0 || (overall.totalPracticeRuns || 0) > 0 || (overall.totalAllAttempts || 0) > 0 || (overall.independentSolvedTotal || 0) > 0 || (overall.totalWrongAttempts || 0) > 0 || (overall.totalCorrectAttempts || 0) > 0;
-    var studentDisplayName = summary.studentName || getSavedStudentName() || 'بطل الرياضيات';
+    var studentDisplayName = activeSummary.studentName || 'بطل الرياضيات';
     var overallSuccessPct = Number(overall.overallSuccessPct) || 0;
     var totalCorrect = Number(overall.totalCorrectAttempts) || 0;
     var totalWrong = Number(overall.totalWrongAttempts) || 0;
@@ -2121,25 +2242,28 @@
       }).join('');
     }
 
-    var detailsOpen = !!state.showStudentDetails;
-    var pctBadgeClass = overallSuccessPct >= 80 ? 'badge-emerald' : (overallSuccessPct >= 50 ? 'badge-amber' : (hasAnyData ? 'badge-coral' : 'badge-muted'));
+    var detailsOpen = !!(state.showStudentDetails && selectedSummary);
+    var searchQuery = state.teacherSearchQuery || '';
+    var rowsResult = buildTeacherStudentRowsHtml(studentsList, searchQuery, state.selectedStudentKey, detailsOpen);
+    var countText = formatStudentCountLabel(rowsResult.filteredCount, studentsList.length, searchQuery);
+
+    var searchToolbarHtml =
+      '<div class="teacher-search-bar no-print">' +
+        '<div class="teacher-search-input-wrap">' +
+          '<svg class="teacher-search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>' +
+          '<input id="teacher-student-search" type="search" class="text-input teacher-search-input" value="' + escapeHtml(searchQuery) + '" placeholder="ابحثي عن طالب بالاسم..." autocomplete="off" dir="auto" aria-label="البحث عن طالب بالاسم">' +
+          '<button type="button" id="teacher-search-clear" class="teacher-search-clear-btn' + (searchQuery ? '' : ' hidden') + '" aria-label="مسح البحث" title="مسح البحث">×</button>' +
+        '</div>' +
+        '<span id="teacher-student-count" class="badge badge-purple teacher-count-badge">' + escapeHtml(countText) + '</span>' +
+      '</div>';
+
     var summaryTableHtml =
       '<div class="student-summary-table-card">' +
+        searchToolbarHtml +
         '<div class="student-summary-table-wrap">' +
           '<table class="student-summary-table">' +
-            '<thead><tr><th>اسم الطالب</th><th>نسبة النجاح</th><th>التفاصيل</th></tr></thead>' +
-            '<tbody>' +
-              '<tr>' +
-                '<td class="sst-name-cell">' +
-                  '<span class="sst-avatar-svg" aria-hidden="true">' + svgBrandEmblem(40, 'sstEmblemGrad') + '</span>' +
-                  '<span class="sst-name">' + escapeHtml(studentDisplayName) + '</span>' +
-                '</td>' +
-                '<td><span class="badge ' + pctBadgeClass + ' sst-pct-badge" dir="ltr" style="unicode-bidi:isolate;">' + escapeHtml(toArabic(overallSuccessPct)) + '%</span></td>' +
-                '<td><button type="button" class="btn ' + (detailsOpen ? 'btn-3d-copy' : 'btn-3d-violet') + ' btn-sm sst-details-btn" data-toggle-student-details aria-expanded="' + (detailsOpen ? 'true' : 'false') + '" aria-controls="student-full-details">' +
-                  (detailsOpen ? 'إخفاء التفاصيل ▲' : 'عرض التفاصيل ▼') +
-                '</button></td>' +
-              '</tr>' +
-            '</tbody>' +
+            '<thead><tr><th>اسم الطالب</th><th>نسبة النجاح</th><th>التفاصيل</th><th>حذف</th></tr></thead>' +
+            '<tbody id="teacher-students-tbody">' + rowsResult.html + '</tbody>' +
           '</table>' +
         '</div>' +
       '</div>';
@@ -2159,7 +2283,7 @@
                 '<div class="success-ring-val">' + escapeHtml(toArabic(overallSuccessPct)) + '%</div>' +
                 '<div class="success-ring-lbl">نسبة النجاح</div>' +
               '</div>' +
-              '<button type="button" class="btn btn-3d-copy btn-sm change-name-btn" data-change-student-name>تغيير الاسم</button>' +
+              '<button type="button" class="btn btn-soft-danger btn-sm" data-delete-student-key="' + escapeHtml(selectedSummary.key) + '" data-delete-student-name="' + escapeHtml(studentDisplayName) + '">حذف الطالب</button>' +
             '</div>' +
           '</div>' +
           '<div class="kpi-grid">' +
@@ -2186,7 +2310,7 @@
           '<button type="button" class="back-btn-inline btn-3d-copy" data-go-home>' + iconArrowBack() + '<span>العودة للرئيسية</span></button>' +
           '<button type="button" class="btn btn-3d-pink btn-sm" id="lock-teacher-btn">خروج / تبديل المستخدم</button>' +
         '</div>' +
-        '<div class="section-header-row"><div><h1 class="page-title">ملخص الطلاب</h1><p class="page-subtitle">اضغط على «عرض التفاصيل» لمشاهدة تقرير الصح والخطأ، نسبة النجاح، ومدى إتقان كل درس.</p></div></div>' +
+        '<div class="section-header-row"><div><h1 class="page-title">ملخص الطلاب</h1><p class="page-subtitle">ابحثي عن أي طالب بالاسم، اضغطي «عرض التفاصيل» لمشاهدة التقرير الكامل، أو احذفي أي اسم غير مطلوب.</p></div></div>' +
         summaryTableHtml +
         fullDetailsHtml +
       '</section>';
@@ -2230,12 +2354,29 @@
       if (lbClose) lbClose.focus();
       return;
     }
+    if (state.modal.type === 'confirm-delete-student') {
+      modalRootEl.innerHTML =
+        '<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title-id" data-modal-backdrop>' +
+          '<div class="modal-card">' +
+            '<h2 id="modal-title-id" class="modal-title">تأكيد حذف الطالب</h2>' +
+            '<p class="modal-body">هل أنتِ متأكدة من حذف الطالب <strong>«' + escapeHtml(state.modal.studentName || '') + '»</strong> وجميع محاولاته ونتائجه نهائياً من هذا الجهاز؟</p>' +
+            '<div class="actions-row">' +
+              '<button type="button" class="btn btn-soft-danger" id="confirm-delete-student-yes">نعم، احذف الطالب</button>' +
+              '<button type="button" class="btn btn-3d-copy" id="confirm-delete-student-no">إلغاء</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      var cancelDelBtn = document.getElementById('confirm-delete-student-no');
+      if (cancelDelBtn) cancelDelBtn.focus();
+      return;
+    }
     if (state.modal.type === 'confirm-clear') {
+      var targetLabel = state.selectedStudentKey ? 'هذا الطالب' : 'هذا الجهاز';
       modalRootEl.innerHTML =
         '<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title-id" data-modal-backdrop>' +
           '<div class="modal-card">' +
             '<h2 id="modal-title-id" class="modal-title">تأكيد مسح البيانات</h2>' +
-            '<p class="modal-body">هل أنت متأكد من مسح جميع الجلسات ونتائج التدريب والاختبار المحفوظة على هذا الجهاز؟ سيبقى اسم الطالب محفوظاً.</p>' +
+            '<p class="modal-body">هل أنتِ متأكدة من مسح جميع الجلسات ونتائج التدريب والاختبار الخاصة بـ ' + targetLabel + '؟ سيبقى اسم الطالب محفوظاً.</p>' +
             '<div class="actions-row">' +
               '<button type="button" class="btn btn-soft-danger" id="confirm-clear-yes">نعم، امسح البيانات</button>' +
               '<button type="button" class="btn btn-3d-copy" id="confirm-clear-no">إلغاء</button>' +
@@ -2595,8 +2736,17 @@
       return;
     }
 
-    if (target.closest('[data-toggle-student-details]')) {
-      state.showStudentDetails = !state.showStudentDetails;
+    var toggleStudentBtn = target.closest('[data-toggle-student-key]');
+    if (toggleStudentBtn) {
+      var clickedKey = toggleStudentBtn.getAttribute('data-toggle-student-key');
+      if (state.showStudentDetails && state.selectedStudentKey === clickedKey) {
+        state.showStudentDetails = false;
+        state.selectedStudentKey = null;
+      } else {
+        state.selectedStudentKey = clickedKey;
+        state.showStudentDetails = true;
+        state.teacherFilter = 'all';
+      }
       render();
       if (state.showStudentDetails) {
         var detailsEl = document.getElementById('student-full-details');
@@ -2604,6 +2754,28 @@
           detailsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       }
+      return;
+    }
+
+    var deleteStudentBtn = target.closest('[data-delete-student-key]');
+    if (deleteStudentBtn) {
+      state.modal = {
+        type: 'confirm-delete-student',
+        studentKey: deleteStudentBtn.getAttribute('data-delete-student-key'),
+        studentName: deleteStudentBtn.getAttribute('data-delete-student-name') || ''
+      };
+      renderModal();
+      return;
+    }
+
+    if (target.closest('#teacher-search-clear')) {
+      state.teacherSearchQuery = '';
+      var searchEl = document.getElementById('teacher-student-search');
+      if (searchEl) {
+        searchEl.value = '';
+        searchEl.focus();
+      }
+      updateTeacherSearchResults();
       return;
     }
 
@@ -2698,7 +2870,26 @@
     }
   });
 
+  appEl.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'teacher-student-search') {
+      state.teacherSearchQuery = e.target.value || '';
+      updateTeacherSearchResults();
+    }
+  });
+
+  appEl.addEventListener('search', function (e) {
+    if (e.target && e.target.id === 'teacher-student-search') {
+      state.teacherSearchQuery = e.target.value || '';
+      updateTeacherSearchResults();
+    }
+  });
+
   appEl.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'teacher-student-search') {
+      state.teacherSearchQuery = e.target.value || '';
+      updateTeacherSearchResults();
+      return;
+    }
     if (e.target && e.target.id === 'teacher-lesson-filter') {
       state.teacherFilter = e.target.value;
       render();
@@ -2706,9 +2897,25 @@
   });
 
   modalRootEl.addEventListener('click', function (e) {
-    if (e.target.closest('#lightbox-close-btn') || e.target.closest('#confirm-clear-no') || e.target.hasAttribute('data-modal-backdrop')) {
+    if (e.target.closest('#lightbox-close-btn') || e.target.closest('#confirm-clear-no') || e.target.closest('#confirm-delete-student-no') || e.target.hasAttribute('data-modal-backdrop')) {
       state.modal = null;
       renderModal();
+      return;
+    }
+    if (state.modal && state.modal.type === 'confirm-delete-student' && e.target.closest('#confirm-delete-student-yes')) {
+      var delKey = state.modal.studentKey;
+      try {
+        if (ENGINE && typeof ENGINE.deleteStudent === 'function') {
+          ENGINE.deleteStudent(delKey);
+        }
+      } catch (err) { /* ignore */ }
+      if (state.selectedStudentKey === delKey) {
+        state.selectedStudentKey = null;
+        state.showStudentDetails = false;
+      }
+      state.modal = null;
+      if (SFX && SFX.playNav) SFX.playNav();
+      render();
       return;
     }
     if (state.modal && state.modal.type === 'lightbox') {
@@ -2724,7 +2931,13 @@
       }
     }
     if (e.target.closest('#confirm-clear-yes')) {
-      try { ENGINE.clearAllData({ keepStudent: true }); } catch (err) { /* ignore */ }
+      try {
+        if (state.selectedStudentKey && ENGINE && typeof ENGINE.clearStudentData === 'function') {
+          ENGINE.clearStudentData(state.selectedStudentKey);
+        } else {
+          ENGINE.clearAllData({ keepStudent: true });
+        }
+      } catch (err) { /* ignore */ }
       state.independentFeedback = {};
       state.modal = null;
       render();
