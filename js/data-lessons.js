@@ -16,11 +16,14 @@
 
   var GRADE4_DATA = {
     meta: {
-      title: 'رياضيات رابعة ابتدائي',
-      subtitle: 'منصة ذكية تساعدك تفهم وتحل خطوة بخطوة بدون ما نقول لك الإجابة النهائية',
+      title: 'ذاكرتي الرياضية الذكية',
+      subtitle: 'SMART MATH MEMORY — (أفهم اليوم.. أتذكر غداً.. أحل بمفردي)',
+      englishTitle: 'SMART MATH MEMORY',
+      tagline: '(أفهم اليوم.. أتذكر غداً.. أحل بمفردي)',
+      copyright: 'حقوق الملكية للأستاذة هناء علي محمود',
       grade: 'الصف الرابع الابتدائي',
       curriculum: 'رياضيات الصف الرابع الابتدائي — مطابق للوحدات المرفقة',
-      version: '2.0.0'
+      version: '3.0.0'
     },
 
     units: [
@@ -82,6 +85,52 @@
           { id: 'u5-l8', code: '5-8', title: 'القسمة على عدد من رقم واحد', seeded: true },
           { id: 'u5-l9', code: '5-9', title: 'متابعة القسمة على عدد من رقم واحد', seeded: true },
           { id: 'u5-l10', code: '5-10', title: 'النمذجة في الرياضيات', seeded: true }
+        ]
+      },
+      {
+        id: 'unit-6',
+        term: 2,
+        number: 6,
+        title: 'العوامل والمضاعفات',
+        lessons: [
+          { id: 'u6-l1', code: '6-1', title: 'فهم العوامل', seeded: true },
+          { id: 'u6-l2', code: '6-2', title: 'العوامل', seeded: true },
+          { id: 'u6-l3', code: '6-3', title: 'التبرير باستعمال تكرار العمليات', seeded: true },
+          { id: 'u6-l4', code: '6-4', title: 'الأعداد الأولية وغير الأولية', seeded: true },
+          { id: 'u6-l5', code: '6-5', title: 'المضاعفات', seeded: true }
+        ]
+      },
+      {
+        id: 'unit-7',
+        term: 2,
+        number: 7,
+        title: 'توسيع فهم تكافؤ الكسور وترتيبها',
+        lessons: [
+          { id: 'u7-l1', code: '7-1', title: 'الكسور المتكافئة: نماذج المساحة', seeded: true },
+          { id: 'u7-l2', code: '7-2', title: 'الكسور المتكافئة: خطوط الأعداد', seeded: true },
+          { id: 'u7-l3', code: '7-3', title: 'إنشاء كسور متكافئة: الضرب', seeded: true },
+          { id: 'u7-l4', code: '7-4', title: 'إنشاء كسور متكافئة: القسمة', seeded: true },
+          { id: 'u7-l5', code: '7-5', title: 'استعمال الكسور المرجعية لمقارنة الكسور', seeded: true },
+          { id: 'u7-l6', code: '7-6', title: 'مقارنة الكسور', seeded: true },
+          { id: 'u7-l7', code: '7-7', title: 'بناء الحجج الرياضية', seeded: true }
+        ]
+      },
+      {
+        id: 'unit-8',
+        term: 2,
+        number: 8,
+        title: 'فهم جمع وطرح الكسور',
+        lessons: [
+          { id: 'u8-l1', code: '8-1', title: 'نمذجة جمع الكسور', seeded: true },
+          { id: 'u8-l2', code: '8-2', title: 'تجزئة الكسور', seeded: true },
+          { id: 'u8-l3', code: '8-3', title: 'جمع الكسور ذات المقامات المتشابهة', seeded: true },
+          { id: 'u8-l4', code: '8-4', title: 'نمذجة طرح الكسور', seeded: true },
+          { id: 'u8-l5', code: '8-5', title: 'طرح الكسور ذات المقامات المتشابهة', seeded: true },
+          { id: 'u8-l6', code: '8-6', title: 'جمع وطرح الكسور ذات المقامات المتشابهة', seeded: true },
+          { id: 'u8-l7', code: '8-7', title: 'نمذجة جمع وطرح الأعداد الكسرية', seeded: true },
+          { id: 'u8-l8', code: '8-8', title: 'جمع الأعداد الكسرية', seeded: true },
+          { id: 'u8-l9', code: '8-9', title: 'طرح الأعداد الكسرية', seeded: true },
+          { id: 'u8-l10', code: '8-10', title: 'النمذجة في الرياضيات', seeded: true }
         ]
       },
       {

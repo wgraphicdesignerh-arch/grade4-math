@@ -202,9 +202,31 @@
     practice: null,
     teacherFilter: 'all',
     showStudentDetails: false,
+    teacherUnlocked: false,
+    teacherLockError: '',
+    teacherShowPass: false,
     independentFeedback: {},
     modal: null
   };
+
+  var TEACHER_HASH = '6719e9bc-6aee61cb';
+
+  function verifyTeacherCode(rawInput) {
+    var digits = toEnglishDigits(String(rawInput || '')).replace(/\s+/g, '');
+    var str = 'smm-gate-v1:' + digits;
+    var h1 = 0x811c9dc5;
+    var h2 = 0x9e3779b9;
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      h1 ^= c;
+      h1 = Math.imul(h1, 0x01000193) >>> 0;
+      h2 ^= (c + i * 31) & 0xffffffff;
+      h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+    }
+    var hex1 = ('00000000' + h1.toString(16)).slice(-8);
+    var hex2 = ('00000000' + h2.toString(16)).slice(-8);
+    return (hex1 + '-' + hex2) === TEACHER_HASH;
+  }
 
   /* -------------------- Utilities -------------------- */
 
@@ -218,11 +240,51 @@
       .replace(/'/g, '&#39;');
   }
 
-  function toArabic(val) {
-    if (ENGINE && typeof ENGINE.toArabicDigits === 'function') {
-      return ENGINE.toArabicDigits(String(val));
+  function toEnglishDigits(val) {
+    if (val === null || val === undefined) return '';
+    var s = String(val);
+    if (ENGINE && typeof ENGINE.toWesternDigits === 'function') {
+      return ENGINE.toWesternDigits(s);
     }
-    return String(val);
+    return s
+      .replace(/[\u0660-\u0669]/g, function (ch) { return String(ch.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (ch) { return String(ch.charCodeAt(0) - 0x06F0); });
+  }
+
+  function toArabic(val) {
+    return toEnglishDigits(val);
+  }
+
+  function formatMathHtml(value) {
+    var safe = escapeHtml(toEnglishDigits(value));
+    return safe.replace(/(\d{1,4})\/(\d{1,4})/g, function (match, num, den, offset, full) {
+      var prev = offset > 0 ? full.charAt(offset - 1) : '';
+      var next = offset + match.length < full.length ? full.charAt(offset + match.length) : '';
+      if ((prev && /[0-9A-Za-z\/]/.test(prev)) || (next && /[0-9A-Za-z\/]/.test(next))) {
+        return match;
+      }
+      return '<span class="math-frac" dir="ltr"><span class="frac-num">' + num + '</span><span class="frac-den">' + den + '</span></span>';
+    });
+  }
+
+  function svgBrandEmblem(size, gradId) {
+    var sz = size || 40;
+    var gid = gradId || 'smmGrad';
+    return (
+      '<svg viewBox="0 0 80 80" width="' + sz + '" height="' + sz + '" fill="none" aria-hidden="true">' +
+        '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="80" y2="80" gradientUnits="userSpaceOnUse">' +
+          '<stop offset="0%" stop-color="#3b0764"></stop>' +
+          '<stop offset="55%" stop-color="#9333ea"></stop>' +
+          '<stop offset="100%" stop-color="#db2777"></stop>' +
+        '</linearGradient></defs>' +
+        '<rect x="2" y="2" width="76" height="76" rx="20" fill="url(#' + gid + ')" stroke="#fbbf24" stroke-width="3"></rect>' +
+        '<path d="M40 16c-9.4 0-16.5 6.8-16.5 15.6 0 5.5 2.7 10.1 6.8 13 .9.7 1.5 1.8 1.5 3V51h16.4v-3.4c0-1.2.6-2.3 1.5-3 4.1-2.9 6.8-7.5 6.8-13C56.5 22.8 49.4 16 40 16z" fill="#fffbeb" stroke="#fbbf24" stroke-width="2.5" stroke-linejoin="round"></path>' +
+        '<path d="M33 56h14M35 61h10" stroke="#fde047" stroke-width="3" stroke-linecap="round"></path>' +
+        '<path d="M33 33h14M40 26v14" stroke="#7e22ce" stroke-width="3.2" stroke-linecap="round"></path>' +
+        '<path d="M62 15l1.6 3.6 3.6 1.6-3.6 1.6L62 25.4l-1.6-3.6-3.6-1.6 3.6-1.6L62 15z" fill="#fde047"></path>' +
+        '<circle cx="18" cy="21" r="2.6" fill="#fde047"></circle>' +
+      '</svg>'
+    );
   }
 
   function formatDateTime(iso) {
@@ -636,7 +698,14 @@
       state.activeSession = null;
       state.feedback = null;
       state.showStudentDetails = false;
+      state.teacherLockError = '';
       if (!opts.fromHash) setHash('#/teacher');
+    }
+
+    if (screen !== 'teacher') {
+      state.teacherUnlocked = false;
+      state.teacherLockError = '';
+      state.teacherShowPass = false;
     }
 
     stopLessonAudio();
@@ -903,14 +972,13 @@
           '<span class="hero-sparkle hero-sparkle-1" aria-hidden="true">✦</span>' +
           '<span class="hero-sparkle hero-sparkle-2" aria-hidden="true">★</span>' +
           '<div class="hero-copy">' +
-            '<div class="hero-kicker">حصة مبهرة <span aria-hidden="true">|</span> الصف الرابع الابتدائي</div>' +
-            '<h1 class="hero-title">' + (savedName ? 'أهلاً بك يا ' + escapeHtml(savedName) + ' في عالم الرياضيات!' : 'أهلاً بك يا بطل في عالم الرياضيات!') + '</h1>' +
+            '<span class="hero-en-sub" dir="ltr">SMART MATH MEMORY</span>' +
+            '<h1 class="hero-title">' + (savedName ? 'أهلاً بك يا ' + escapeHtml(savedName) + ' في ذاكرتي الرياضية الذكية!' : 'ذاكرتي الرياضية الذكية') + '</h1>' +
+            '<p class="hero-tagline">(أفهم اليوم.. أتذكر غداً.. أحل بمفردي)</p>' +
             '<p class="hero-promise">إرشاد خطوة بخطوة يساعدك تفهم وتحل بنفسك.</p>' +
           '</div>' +
           '<div class="hero-mascot-wrap">' +
-            '<div class="hero-mascot-frame">' +
-              '<img src="assets/hero-logo.jpg" alt="شعار حصة مبهرة" class="hero-mascot-img" width="146" height="146">' +
-            '</div>' +
+            '<div class="brand-emblem-hero">' + svgBrandEmblem(146, 'heroEmblemGrad') + '</div>' +
           '</div>' +
         '</div>' +
 
@@ -1120,7 +1188,7 @@
             ? '<span class="badge badge-emerald">' + iconCheckCircle(14) + '<span>تم الحل وحدك</span></span>'
             : '<span class="badge badge-pink">تحدّي مستقل</span>') +
         '</div>' +
-        '<p class="independent-statement">' + escapeHtml(q.statement) + '</p>' +
+        '<p class="independent-statement">' + formatMathHtml(q.statement) + '</p>' +
         inputHtml +
         fbHtml +
       '</div>'
@@ -1158,7 +1226,7 @@
       return (
         '<li class="step-item">' +
           '<span class="number-circle number-circle-sm">' + escapeHtml(toArabic(idx + 1)) + '</span>' +
-          '<span>' + escapeHtml(st) + '</span>' +
+          '<span>' + formatMathHtml(st) + '</span>' +
         '</li>'
       );
     }).join('');
@@ -1169,9 +1237,9 @@
       exampleHtml =
         '<div class="example-box" style="margin-top:16px;">' +
           '<h3 class="strip-title" style="margin-bottom:6px;">مثال محلول خطوة بخطوة</h3>' +
-          '<div class="example-statement">' + escapeHtml(example.statement) + '</div>' +
+          '<div class="example-statement">' + formatMathHtml(example.statement) + '</div>' +
           '<ol class="example-walkthrough">' +
-            walkthrough.map(function (w) { return '<li>' + escapeHtml(w) + '</li>'; }).join('') +
+            walkthrough.map(function (w) { return '<li>' + formatMathHtml(w) + '</li>'; }).join('') +
           '</ol>' +
         '</div>';
     }
@@ -1197,7 +1265,7 @@
                       '<span class="badge ' + diff.cls + '">' + escapeHtml(diff.label) + '</span>' +
                       solvedBadge +
                     '</div>' +
-                    '<p class="problem-row-statement">' + escapeHtml(prob.statement) + '</p>' +
+                    '<p class="problem-row-statement">' + formatMathHtml(prob.statement) + '</p>' +
                   '</div>' +
                 '</div>' +
                 '<span class="problem-row-cta ' + (solved ? 'btn-3d-emerald' : 'btn-3d-violet') + '">' + (solved ? 'أعد الحل ←' : 'ابدأ الحل ←') + '</span>' +
@@ -1350,7 +1418,7 @@
         '</div>' +
         '<div class="explanation-first-card">' +
           audioPlayerHtml +
-          '<p class="explanation-lead">' + escapeHtml(lesson.explanation || '') + '</p>' +
+          '<p class="explanation-lead">' + formatMathHtml(lesson.explanation || '') + '</p>' +
           '<h3 class="strip-title" style="margin-bottom:10px;">خطوات الحل بالترتيب</h3>' +
           '<ul class="steps-list">' + stepsHtml + '</ul>' +
           exampleHtml +
@@ -1414,7 +1482,7 @@
                       '<span class="badge ' + diff.cls + '">' + escapeHtml(diff.label) + '</span>' +
                       solvedBadge +
                     '</div>' +
-                    '<p class="problem-row-statement">' + escapeHtml(prob.statement) + '</p>' +
+                    '<p class="problem-row-statement">' + formatMathHtml(prob.statement) + '</p>' +
                   '</div>' +
                 '</div>' +
                 '<span class="problem-row-cta ' + (solved ? 'btn-3d-emerald' : 'btn-3d-violet') + '">' + (solved ? 'أعد الحل ←' : 'ابدأ الحل ←') + '</span>' +
@@ -1506,8 +1574,8 @@
             completedAttempts.map(function (a) {
               return (
                 '<li class="recap-item">' +
-                  '<span class="recap-q"><strong>خطوة ' + escapeHtml(toArabic(a.hintOrder)) + ':</strong> ' + escapeHtml(a.hintQuestion) + '</span>' +
-                  '<span class="recap-a">' + formatSymbolDisplay(a.answer) + '</span>' +
+                  '<span class="recap-q"><strong>خطوة ' + escapeHtml(toArabic(a.hintOrder)) + ':</strong> ' + formatMathHtml(a.hintQuestion) + '</span>' +
+                  '<span class="recap-a">' + (String(a.answer || '').indexOf('/') !== -1 ? formatMathHtml(a.answer) : formatSymbolDisplay(a.answer)) + '</span>' +
                 '</li>'
               );
             }).join('') +
@@ -1531,7 +1599,7 @@
               '<span class="badge badge-emerald">مكتملة</span>' +
               (session.isCustom ? '<span class="badge badge-amber">مسألة من عندك</span>' : '<span class="badge ' + diff.cls + '">' + escapeHtml(diff.label) + '</span>') +
             '</div>' +
-            '<p class="problem-statement-text">' + escapeHtml(problem.statement) + '</p>' +
+            '<p class="problem-statement-text">' + formatMathHtml(problem.statement) + '</p>' +
           '</div>' +
           '<div class="celebration-card' + (isAlone ? '' : ' with-hints') + '">' +
             '<div class="celebration-badge-icon">' + svgTrophy(isAlone) + '</div>' +
@@ -1623,7 +1691,7 @@
             '<span class="step-guidance-icon">' + iconLightbulb(20) + '</span>' +
             '<div class="step-guidance-body">' +
               '<p class="step-guidance-label">' + escapeHtml(l1Title) + ':</p>' +
-              '<p class="step-guidance-text">' + escapeHtml(l1Text) + '</p>' +
+              '<p class="step-guidance-text">' + formatMathHtml(l1Text) + '</p>' +
             '</div>' +
           '</div>';
       }
@@ -1633,7 +1701,7 @@
           '<span class="step-guidance-icon">' + iconLightbulb(17) + '</span>' +
           '<div class="step-guidance-body">' +
             '<p class="step-guidance-label">جرّب هذه الخطوة من الشرح:</p>' +
-            '<p class="step-guidance-text">' + escapeHtml(matchedStepText) + '</p>' +
+            '<p class="step-guidance-text">' + formatMathHtml(matchedStepText) + '</p>' +
           '</div>' +
         '</div>';
     } else if (clueLevel === 3 && clue) {
@@ -1641,18 +1709,18 @@
         '<div class="progressive-clue-card is-level-3" role="note">' +
           '<div class="progressive-clue-head">' +
             '<h3 class="progressive-clue-title">' + iconLightbulb(19) + '<span>' + escapeHtml(clue.title || 'إيضاح أكثر يساعدك') + '</span></h3>' +
-            '<span class="badge badge-purple">مساعدة ٣ من ٤</span>' +
+            '<span class="badge badge-purple">مساعدة 3 من 4</span>' +
           '</div>' +
-          '<p class="progressive-clue-text">' + escapeHtml(clue.text || '') + '</p>' +
+          '<p class="progressive-clue-text">' + formatMathHtml(clue.text || '') + '</p>' +
         '</div>';
     } else if (clueLevel >= 4 && clue) {
       var exSteps = Array.isArray(clue.exampleWalkthrough) ? clue.exampleWalkthrough : [];
       var exBoxHtml = clue.exampleStatement
         ? '<div class="progressive-example-box">' +
-            '<p class="progressive-example-statement">' + escapeHtml(clue.exampleStatement) + '</p>' +
+            '<p class="progressive-example-statement">' + formatMathHtml(clue.exampleStatement) + '</p>' +
             (exSteps.length > 0
               ? '<ol class="progressive-example-steps">' +
-                  exSteps.map(function (st) { return '<li>' + escapeHtml(st) + '</li>'; }).join('') +
+                  exSteps.map(function (st) { return '<li>' + formatMathHtml(st) + '</li>'; }).join('') +
                 '</ol>'
               : '') +
           '</div>'
@@ -1661,9 +1729,9 @@
         '<div class="progressive-clue-card is-level-4" role="note">' +
           '<div class="progressive-clue-head">' +
             '<h3 class="progressive-clue-title">' + iconBook(19) + '<span>' + escapeHtml(clue.title || 'مثال مشابه يوضّح لك الطريقة') + '</span></h3>' +
-            '<span class="badge badge-emerald">مساعدة ٤ من ٤</span>' +
+            '<span class="badge badge-emerald">مساعدة 4 من 4</span>' +
           '</div>' +
-          '<p class="progressive-clue-text">' + escapeHtml(clue.text || '') + '</p>' +
+          '<p class="progressive-clue-text">' + formatMathHtml(clue.text || '') + '</p>' +
           exBoxHtml +
         '</div>';
     }
@@ -1695,7 +1763,7 @@
               : '<span class="badge badge-purple">سؤال مساعد — خطوة ' + escapeHtml(toArabic(stepNum)) + '</span>') +
             '<span class="badge badge-muted">بدون كشف الإجابة</span>' +
           '</div>' +
-          '<h2 class="hint-question">' + escapeHtml(hintState.text || '') + '</h2>' +
+          '<h2 class="hint-question">' + formatMathHtml(hintState.text || '') + '</h2>' +
           inputAreaHtml +
         '</div>' +
         recapHtml +
@@ -1772,7 +1840,7 @@
       return (
         '<button type="button" class="' + cls + '" data-practice-option="' + idx + '"' + (disabled ? ' disabled' : '') + '>' +
           '<span class="option-letter">' + escapeHtml(letters[idx] || toArabic(idx + 1)) + '</span>' +
-          '<span>' + escapeHtml(opt) + '</span>' +
+          '<span>' + formatMathHtml(opt) + '</span>' +
         '</button>'
       );
     }).join('');
@@ -1782,7 +1850,7 @@
       hintHtml =
         '<div class="practice-hint-box" role="status">' +
           '<div style="margin-bottom:4px;">ولا يهمك! فكّر في السؤال المساعد ده وجرّب تاني:</div>' +
-          '<div>' + escapeHtml(q.hint || 'اقرأ السؤال بهدوء وحاول مرة أخرى؟') + '</div>' +
+          '<div>' + formatMathHtml(q.hint || 'اقرأ السؤال بهدوء وحاول مرة أخرى؟') + '</div>' +
         '</div>';
     }
 
@@ -1810,7 +1878,7 @@
           '<div class="stepper-bar"><div class="stepper-bar-fill" style="width:' + Math.max(8, pctBar) + '%;"></div></div>' +
         '</div>' +
         '<div class="practice-card">' +
-          '<h2 class="practice-question">' + escapeHtml(q.question) + '</h2>' +
+          '<h2 class="practice-question">' + formatMathHtml(q.question) + '</h2>' +
           '<div class="options-grid">' + optionsHtml + '</div>' +
           hintHtml +
           nextHtml +
@@ -1818,7 +1886,46 @@
       '</section>';
   }
 
+  function renderTeacherLock() {
+    var errHtml = state.teacherLockError
+      ? '<div class="teacher-lock-error" role="alert">' + escapeHtml(state.teacherLockError) + '</div>'
+      : '';
+    var show = !!state.teacherShowPass;
+    appEl.innerHTML =
+      '<section class="screen">' +
+        '<div class="back-row"><button type="button" class="back-btn-inline btn-3d-copy" data-go-home>' + iconArrowBack() + '<span>العودة للرئيسية</span></button></div>' +
+        '<div class="teacher-lock-wrap">' +
+          '<div class="teacher-lock-card">' +
+            '<div class="teacher-lock-icon" aria-hidden="true">' +
+              '<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2.5"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path><circle cx="12" cy="16.5" r="1.4" fill="currentColor" stroke="none"></circle></svg>' +
+            '</div>' +
+            '<h1 class="teacher-lock-title">ملخص الطالب محمي بكلمة مرور</h1>' +
+            '<p class="teacher-lock-sub">هذا القسم مخصّص للمعلم فقط لمتابعة تقدم الطالب</p>' +
+            '<form id="teacher-lock-form" class="teacher-lock-form" novalidate>' +
+              '<label for="teacher-password-input" class="student-gate-label">كلمة مرور المعلم</label>' +
+              '<div class="password-field-wrap">' +
+                '<input id="teacher-password-input" name="teacherPassword" type="' + (show ? 'text' : 'password') + '" inputmode="numeric" dir="ltr" class="text-input" placeholder="•••••••••••" autocomplete="off">' +
+                '<button type="button" class="password-eye-btn" data-toggle-teacher-pass aria-label="' + (show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور') + '">' +
+                  (show
+                    ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"></path><path d="M1 1l22 22"></path></svg>'
+                    : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>') +
+                '</button>' +
+              '</div>' +
+              errHtml +
+              '<button type="submit" class="btn btn-3d-violet btn-lg btn-block">دخول إلى الملخص ←</button>' +
+            '</form>' +
+          '</div>' +
+        '</div>' +
+      '</section>';
+    var pwInp = document.getElementById('teacher-password-input');
+    if (pwInp) pwInp.focus();
+  }
+
   function renderTeacher(summary) {
+    if (!state.teacherUnlocked) {
+      renderTeacherLock();
+      return;
+    }
     var overall = summary.overall || {};
     var allByLesson = Array.isArray(summary.byLesson) ? summary.byLesson : [];
 
@@ -1873,8 +1980,8 @@
                 var wcLabel = wc === 1 ? 'خطأ واحد' : (wc === 2 ? 'خطآن' : toArabic(wc) + ' أخطاء');
                 return (
                   '<li class="wrong-step-item">' +
-                    '<div><strong>' + escapeHtml(ws.problemStatement || ws.problemId || '') + '</strong>' +
-                    '<div style="font-size:0.88rem;color:var(--ink-soft);">خطوة ' + escapeHtml(toArabic(ws.hintOrder)) + ': ' + escapeHtml(ws.hintQuestion || '') + '</div></div>' +
+                    '<div><strong>' + formatMathHtml(ws.problemStatement || ws.problemId || '') + '</strong>' +
+                    '<div style="font-size:0.88rem;color:var(--ink-soft);">خطوة ' + escapeHtml(toArabic(ws.hintOrder)) + ': ' + formatMathHtml(ws.hintQuestion || '') + '</div></div>' +
                     '<span class="badge badge-coral">' + escapeHtml(wcLabel) + '</span>' +
                   '</li>'
                 );
@@ -1898,8 +2005,8 @@
                       return (
                         '<tr>' +
                           '<td>' + escapeHtml(toArabic(a.hintOrder)) + '</td>' +
-                          '<td>' + escapeHtml(a.hintQuestion || '') + '</td>' +
-                          '<td>' + formatSymbolDisplay(a.answer) + '</td>' +
+                          '<td>' + formatMathHtml(a.hintQuestion || '') + '</td>' +
+                          '<td>' + (String(a.answer || '').indexOf('/') !== -1 ? formatMathHtml(a.answer) : formatSymbolDisplay(a.answer)) + '</td>' +
                           '<td>' + (a.correct ? '<span class="badge badge-emerald">✓ صحيح</span>' : '<span class="badge badge-coral">↺ خطأ</span>') + '</td>' +
                           '<td>' + (a.usedSmallerVersion ? '<span class="badge badge-amber">نعم</span>' : 'لا') + '</td>' +
                         '</tr>'
@@ -1911,7 +2018,7 @@
               return (
                 '<details class="session-log-item"' + (sIdx === 0 ? ' open' : '') + '>' +
                   '<summary class="session-log-summary">' +
-                    '<span>' + escapeHtml(s.problemStatement || s.problemId || 'مسألة') + (s.isCustom ? ' <span class="badge badge-amber">مخصصة</span>' : '') + '</span>' +
+                    '<span>' + formatMathHtml(s.problemStatement || s.problemId || 'مسألة') + (s.isCustom ? ' <span class="badge badge-amber">مخصصة</span>' : '') + '</span>' +
                     statusChip +
                   '</summary>' +
                   '<div class="session-log-body">' +
@@ -1939,7 +2046,7 @@
               indWrongArr.map(function (iw) {
                 var wCount = Number(iw.wrongCount || iw.attemptsCount || 1);
                 var wLbl = wCount === 1 ? 'خطأ واحد' : (wCount === 2 ? 'خطآن' : toArabic(wCount) + ' أخطاء');
-                return '<li class="teacher-ind-wrong-item"><span>' + escapeHtml(iw.statement || iw.questionId || '') + '</span><span class="badge badge-coral">' + escapeHtml(wLbl) + '</span></li>';
+                return '<li class="teacher-ind-wrong-item"><span>' + formatMathHtml(iw.statement || iw.questionId || '') + '</span><span class="badge badge-coral">' + escapeHtml(wLbl) + '</span></li>';
               }).join('') +
             '</ul>'
           : '';
@@ -1969,7 +2076,7 @@
             '<div class="teacher-mini-metrics">' +
               '<div class="t-metric"><div class="t-metric-val" style="color:var(--emerald-600);">' + escapeHtml(toArabic(lessonCorrect)) + '</div><div class="t-metric-lbl">إجابات صحيحة</div></div>' +
               '<div class="t-metric"><div class="t-metric-val" style="color:var(--coral-700);">' + escapeHtml(toArabic(lessonWrong)) + '</div><div class="t-metric-lbl">إجابات خاطئة</div></div>' +
-              '<div class="t-metric"><div class="t-metric-val">' + escapeHtml(toArabic(indSolved)) + ' / ' + escapeHtml(toArabic(indTotal)) + '</div><div class="t-metric-lbl">الاختبار (٥)</div></div>' +
+              '<div class="t-metric"><div class="t-metric-val">' + escapeHtml(toArabic(indSolved)) + ' / ' + escapeHtml(toArabic(indTotal)) + '</div><div class="t-metric-lbl">الاختبار (5)</div></div>' +
               '<div class="t-metric"><div class="t-metric-val">' + escapeHtml(toArabic(bl.solvedAloneCount || 0)) + '</div><div class="t-metric-lbl">حلول مستقلة</div></div>' +
             '</div>' +
             indSectionHtml +
@@ -1990,7 +2097,7 @@
             '<tbody>' +
               '<tr>' +
                 '<td class="sst-name-cell">' +
-                  '<span class="sst-avatar" aria-hidden="true"><img src="assets/hero-logo.jpg" alt="" width="40" height="40"></span>' +
+                  '<span class="sst-avatar-svg" aria-hidden="true">' + svgBrandEmblem(40, 'sstEmblemGrad') + '</span>' +
                   '<span class="sst-name">' + escapeHtml(studentDisplayName) + '</span>' +
                 '</td>' +
                 '<td><span class="badge ' + pctBadgeClass + ' sst-pct-badge" dir="ltr" style="unicode-bidi:isolate;">' + escapeHtml(toArabic(overallSuccessPct)) + '%</span></td>' +
@@ -2007,7 +2114,7 @@
       ? '<div id="student-full-details" class="student-full-details">' +
           '<div class="student-profile-card">' +
             '<div class="student-profile-main">' +
-              '<div class="student-profile-avatar"><img src="assets/hero-logo.jpg" alt="شعار حصة مبهرة" width="66" height="66"></div>' +
+              '<div class="student-profile-avatar-svg">' + svgBrandEmblem(66, 'profEmblemGrad') + '</div>' +
               '<div>' +
                 '<div class="student-profile-kicker">اسم الطالب</div>' +
                 '<h2 class="student-profile-name">' + escapeHtml(studentDisplayName) + '</h2>' +
@@ -2024,7 +2131,7 @@
           '<div class="kpi-grid">' +
             '<div class="kpi-card accent-emerald"><div class="kpi-val">' + escapeHtml(toArabic(totalCorrect)) + '</div><div class="kpi-label">إجمالي الإجابات الصحيحة</div></div>' +
             '<div class="kpi-card accent-gold"><div class="kpi-val">' + escapeHtml(toArabic(totalWrong)) + '</div><div class="kpi-label">إجمالي الإجابات الخاطئة</div></div>' +
-            '<div class="kpi-card accent-purple"><div class="kpi-val">' + escapeHtml(toArabic(overall.masteredCount || 0)) + ' / ' + escapeHtml(toArabic(overall.totalSeededLessons || 55)) + '</div><div class="kpi-label">الدروس المتقنة</div></div>' +
+            '<div class="kpi-card accent-purple"><div class="kpi-val">' + escapeHtml(toArabic(overall.masteredCount || 0)) + ' / ' + escapeHtml(toArabic(overall.totalSeededLessons || 77)) + '</div><div class="kpi-label">الدروس المتقنة</div></div>' +
             '<div class="kpi-card accent-pink"><div class="kpi-val">' + escapeHtml(toArabic(overall.independentSolvedTotal || 0)) + '</div><div class="kpi-label">أسئلة الاختبار المكتملة</div></div>' +
           '</div>' +
           '<div class="teacher-toolbar">' +
@@ -2040,8 +2147,11 @@
 
     appEl.innerHTML =
       '<section class="screen">' +
-        '<div class="print-only-header"><h1>ملخص الطالب — رياضيات الصف الرابع الابتدائي (حصة مبهرة)</h1><p>اسم الطالب: ' + escapeHtml(studentDisplayName) + ' | تاريخ الطباعة: ' + escapeHtml(formatDateTime(new Date().toISOString())) + '</p></div>' +
-        '<div class="back-row"><button type="button" class="back-btn-inline btn-3d-copy" data-go-home>' + iconArrowBack() + '<span>العودة للرئيسية</span></button></div>' +
+        '<div class="print-only-header"><h1>ملخص الطالب — ذاكرتي الرياضية الذكية (SMART MATH MEMORY)</h1><p>اسم الطالب: ' + escapeHtml(studentDisplayName) + ' | تاريخ الطباعة: ' + escapeHtml(formatDateTime(new Date().toISOString())) + ' | حقوق الملكية للأستاذة هناء علي محمود</p></div>' +
+        '<div class="teacher-unlocked-topbar no-print">' +
+          '<button type="button" class="back-btn-inline btn-3d-copy" data-go-home>' + iconArrowBack() + '<span>العودة للرئيسية</span></button>' +
+          '<button type="button" class="btn btn-3d-pink btn-sm" id="lock-teacher-btn">قفل الملخص</button>' +
+        '</div>' +
         '<div class="section-header-row"><div><h1 class="page-title">ملخص الطالب</h1><p class="page-subtitle">اضغط على «عرض التفاصيل» لمشاهدة تقرير الصح والخطأ، نسبة النجاح، ومدى إتقان كل درس.</p></div></div>' +
         summaryTableHtml +
         fullDetailsHtml +
@@ -2474,6 +2584,25 @@
       return;
     }
 
+    if (target.closest('#lock-teacher-btn')) {
+      state.teacherUnlocked = false;
+      state.teacherLockError = '';
+      state.teacherShowPass = false;
+      state.showStudentDetails = false;
+      render();
+      return;
+    }
+
+    if (target.closest('[data-toggle-teacher-pass]')) {
+      var curPw = document.getElementById('teacher-password-input');
+      var curVal = curPw ? curPw.value : '';
+      state.teacherShowPass = !state.teacherShowPass;
+      render();
+      var nextPw = document.getElementById('teacher-password-input');
+      if (nextPw) { nextPw.value = curVal; nextPw.focus(); }
+      return;
+    }
+
     if (target.closest('#clear-data-btn')) {
       state.modal = { type: 'confirm-clear' };
       renderModal();
@@ -2525,6 +2654,22 @@
   }
 
   appEl.addEventListener('submit', function (e) {
+    if (e.target && e.target.id === 'teacher-lock-form') {
+      e.preventDefault();
+      var pwEl = document.getElementById('teacher-password-input');
+      var rawPw = pwEl ? pwEl.value : '';
+      if (verifyTeacherCode(rawPw)) {
+        state.teacherUnlocked = true;
+        state.teacherLockError = '';
+        state.teacherShowPass = false;
+        if (SFX && SFX.playCorrect) SFX.playCorrect();
+      } else {
+        state.teacherLockError = 'كلمة المرور غير صحيحة — جرّب مرة أخرى.';
+        if (SFX && SFX.playWrong) SFX.playWrong();
+      }
+      render();
+      return;
+    }
     if (e.target && e.target.id === 'hint-answer-form') {
       e.preventDefault();
       var input = document.getElementById('hint-answer-input');

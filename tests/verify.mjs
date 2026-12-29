@@ -81,7 +81,7 @@ function checkNoExternalUrls(content, label) {
   assert.equal(allowed.length, 0, `${label} contains external URL(s): ${allowed.join(', ')}`);
 }
 
-/* ============================ Exact Printed PDF TOC (10 Units, 55 Lessons) ============================ */
+/* ============================ Exact Printed PDF TOC (13 Units, 77 Lessons) ============================ */
 
 const EXPECTED_UNITS = [
   {
@@ -130,6 +130,43 @@ const EXPECTED_UNITS = [
       { code: '5-8', id: 'u5-l8', title: 'القسمة على عدد من رقم واحد' },
       { code: '5-9', id: 'u5-l9', title: 'متابعة القسمة على عدد من رقم واحد' },
       { code: '5-10', id: 'u5-l10', title: 'النمذجة في الرياضيات' }
+    ]
+  },
+  {
+    id: 'unit-6', term: 2, number: 6, title: 'العوامل والمضاعفات',
+    lessons: [
+      { code: '6-1', id: 'u6-l1', title: 'فهم العوامل' },
+      { code: '6-2', id: 'u6-l2', title: 'العوامل' },
+      { code: '6-3', id: 'u6-l3', title: 'التبرير باستعمال تكرار العمليات' },
+      { code: '6-4', id: 'u6-l4', title: 'الأعداد الأولية وغير الأولية' },
+      { code: '6-5', id: 'u6-l5', title: 'المضاعفات' }
+    ]
+  },
+  {
+    id: 'unit-7', term: 2, number: 7, title: 'توسيع فهم تكافؤ الكسور وترتيبها',
+    lessons: [
+      { code: '7-1', id: 'u7-l1', title: 'الكسور المتكافئة: نماذج المساحة' },
+      { code: '7-2', id: 'u7-l2', title: 'الكسور المتكافئة: خطوط الأعداد' },
+      { code: '7-3', id: 'u7-l3', title: 'إنشاء كسور متكافئة: الضرب' },
+      { code: '7-4', id: 'u7-l4', title: 'إنشاء كسور متكافئة: القسمة' },
+      { code: '7-5', id: 'u7-l5', title: 'استعمال الكسور المرجعية لمقارنة الكسور' },
+      { code: '7-6', id: 'u7-l6', title: 'مقارنة الكسور' },
+      { code: '7-7', id: 'u7-l7', title: 'بناء الحجج الرياضية' }
+    ]
+  },
+  {
+    id: 'unit-8', term: 2, number: 8, title: 'فهم جمع وطرح الكسور',
+    lessons: [
+      { code: '8-1', id: 'u8-l1', title: 'نمذجة جمع الكسور' },
+      { code: '8-2', id: 'u8-l2', title: 'تجزئة الكسور' },
+      { code: '8-3', id: 'u8-l3', title: 'جمع الكسور ذات المقامات المتشابهة' },
+      { code: '8-4', id: 'u8-l4', title: 'نمذجة طرح الكسور' },
+      { code: '8-5', id: 'u8-l5', title: 'طرح الكسور ذات المقامات المتشابهة' },
+      { code: '8-6', id: 'u8-l6', title: 'جمع وطرح الكسور ذات المقامات المتشابهة' },
+      { code: '8-7', id: 'u8-l7', title: 'نمذجة جمع وطرح الأعداد الكسرية' },
+      { code: '8-8', id: 'u8-l8', title: 'جمع الأعداد الكسرية' },
+      { code: '8-9', id: 'u8-l9', title: 'طرح الأعداد الكسرية' },
+      { code: '8-10', id: 'u8-l10', title: 'النمذجة في الرياضيات' }
     ]
   },
   {
@@ -194,6 +231,7 @@ const EXPECTED_UNITS = [
 const EXTRA_DATA_MODULES = [
   'js/data-term1-units1-3.js',
   'js/data-term1-5-term2-9-10.js',
+  'js/data-term2-units6-8.js',
   'js/data-term2-units11-14.js'
 ];
 
@@ -209,11 +247,10 @@ const ALL_JS_FILES = [
 let GRADE4_DATA;
 let HintEngine;
 
-test('Files & assets/hero-logo.jpg exist in expected structure', () => {
+test('Files exist in expected structure (no old hero-logo.jpg)', () => {
   const expectedFiles = [
     'index.html',
     'css/styles.css',
-    'assets/hero-logo.jpg',
     ...ALL_JS_FILES,
     'README.md',
     'tests/verify.mjs'
@@ -221,9 +258,10 @@ test('Files & assets/hero-logo.jpg exist in expected structure', () => {
   for (const rel of expectedFiles) {
     assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing file: ${rel}`);
   }
+  assert.ok(!fs.existsSync(path.join(ROOT, 'assets/hero-logo.jpg')), 'Old assets/hero-logo.jpg should be removed');
 });
 
-test('js/data-lessons.js + all 3 extra data modules load cleanly in Node and register all 55 lessons', () => {
+test('js/data-lessons.js + all 4 extra data modules load cleanly in Node and register all 77 lessons', () => {
   GRADE4_DATA = require(path.join(ROOT, 'js/data-lessons.js'));
   assert.ok(GRADE4_DATA && typeof GRADE4_DATA === 'object');
   assert.equal(GRADE4_DATA.lessons.length, 2, 'Base data-lessons.js must keep its 2 flagship lessons');
@@ -233,7 +271,7 @@ test('js/data-lessons.js + all 3 extra data modules load cleanly in Node and reg
     assert.equal(typeof mod.register, 'function', `${rel} must export register(target)`);
     mod.register(GRADE4_DATA);
   }
-  assert.equal(GRADE4_DATA.lessons.length, 55, `Expected 55 total registered lessons, got ${GRADE4_DATA.lessons.length}`);
+  assert.equal(GRADE4_DATA.lessons.length, 77, `Expected 77 total registered lessons, got ${GRADE4_DATA.lessons.length}`);
 });
 
 test('js/hint-engine.js loads cleanly in Node and exports HintEngine', () => {
@@ -241,7 +279,7 @@ test('js/hint-engine.js loads cleanly in Node and exports HintEngine', () => {
   assert.ok(HintEngine && typeof HintEngine === 'object');
 });
 
-test('All data modules and js/hint-engine.js register browser window globals (55 seeded)', () => {
+test('All data modules and js/hint-engine.js register browser window globals (77 seeded)', () => {
   const sandbox = { window: {}, console };
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
@@ -250,7 +288,7 @@ test('All data modules and js/hint-engine.js register browser window globals (55
   }
   assert.ok(sandbox.window.GRADE4_DATA, 'window.GRADE4_DATA missing');
   assert.ok(sandbox.window.HintEngine, 'window.HintEngine missing');
-  assert.equal(sandbox.window.GRADE4_DATA.lessons.length, 55);
+  assert.equal(sandbox.window.GRADE4_DATA.lessons.length, 77);
   const unseeded = sandbox.window.GRADE4_DATA.units.flatMap((u) => u.lessons.filter((l) => !l.seeded));
   assert.equal(unseeded.length, 0, `Unseeded lessons remaining in browser mode: ${unseeded.map((l) => l.id).join(', ')}`);
 });
@@ -272,15 +310,20 @@ test('GRADE4_DATA.meta has all required fields and no stale "المنهج الم
   assert.ok(!GRADE4_DATA.meta.curriculum.includes('المنهج المصري'), 'meta.curriculum still says المنهج المصري');
 });
 
-test('GRADE4_DATA.units matches exact printed PDF TOC (10 units, 55 lessons, code, title, term, order, seeded)', () => {
-  assert.equal(GRADE4_DATA.units.length, EXPECTED_UNITS.length, 'Expected 10 units');
+test('GRADE4_DATA.units matches exact printed PDF TOC (13 units, 77 lessons, code, title, term, order, seeded)', () => {
+  assert.equal(GRADE4_DATA.units.length, EXPECTED_UNITS.length, 'Expected 13 units');
 
   const unitNumbers = GRADE4_DATA.units.map((u) => u.number).sort((a, b) => a - b);
-  assert.deepEqual(unitNumbers, [1, 2, 3, 5, 9, 10, 11, 12, 13, 14]);
+  assert.deepEqual(unitNumbers, [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
 
   const mathDir = path.resolve(ROOT, '..', 'math');
   if (fs.existsSync(mathDir)) {
-    const pdfs = fs.readdirSync(mathDir).filter((f) => f.endsWith('.pdf'));
+    const pdfs = [
+      ...fs.readdirSync(mathDir).filter((f) => f.endsWith('.pdf')),
+      ...(fs.existsSync(path.join(mathDir, 'New folder'))
+        ? fs.readdirSync(path.join(mathDir, 'New folder')).filter((f) => f.endsWith('.pdf'))
+        : [])
+    ];
     const pdfUnits = pdfs
       .map((f) => {
         const m = f.match(/وحدة(\d+)/);
@@ -288,7 +331,7 @@ test('GRADE4_DATA.units matches exact printed PDF TOC (10 units, 55 lessons, cod
       })
       .filter((n) => n !== null)
       .sort((a, b) => a - b);
-    assert.deepEqual(unitNumbers, pdfUnits, 'Units must match PDFs in D:\\appp\\math');
+    assert.deepEqual(unitNumbers, pdfUnits, 'Units must match PDFs in D:\\appp\\math (incl. New folder)');
   }
 
   const issues = [];
@@ -332,7 +375,7 @@ test('GRADE4_DATA.units matches exact printed PDF TOC (10 units, 55 lessons, cod
   assert.equal(issues.length, 0, `${issues.length} TOC mismatch(es):\n  - ${issues.slice(0, 30).join('\n  - ')}`);
 });
 
-test('All 55 lessons have rich explanation (>=60, steps>=3, walkthrough>=2), EXACTLY 10 problems, EXACTLY 5 independentQuestions, >=5 practice items, unique IDs', () => {
+test('All 77 lessons have rich explanation (>=60, steps>=3, walkthrough>=2), EXACTLY 10 problems, EXACTLY 5 independentQuestions, >=5 practice items, unique IDs', () => {
   const seenIds = new Set();
   const issues = [];
   const trackId = (id, label) => {
@@ -471,7 +514,7 @@ test('All 55 lessons have rich explanation (>=60, steps>=3, walkthrough>=2), EXA
 
 /* ============================ 3. Pedagogical Anti-Spoiler Audit ============================ */
 
-test('All 55 lessons: hint questions and smallerVersions end with ؟ and avoid direct answer leaks', () => {
+test('All 77 lessons: hint questions and smallerVersions end with ؟ and avoid direct answer leaks', () => {
   const issues = [];
   for (const lesson of GRADE4_DATA.lessons) {
     for (const p of lesson.problems) {
@@ -802,7 +845,7 @@ test('HintEngine storage + getTeacherSummary mastery, wrongSteps, hintsUsed, sol
     HintEngine.saveSession(s2);
 
     const summary = HintEngine.getTeacherSummary(GRADE4_DATA.lessons);
-    assert.equal(summary.overall.totalSeededLessons, 55);
+    assert.equal(summary.overall.totalSeededLessons, 77);
     assert.equal(summary.overall.completedSessions, 2);
     assert.equal(summary.overall.solvedAloneCount, 1);
     assert.equal(summary.overall.masteredCount, 1);
@@ -936,11 +979,15 @@ test('HintEngine getProgressiveClue (Levels 0..4, no leaks) & rotating retry mes
 
 /* ============================ 6. Static Offline, Theme & Security Audit ============================ */
 
-test('index.html has dir="rtl", lang="ar", exact 6-script load order, hero-logo.jpg, and zero external URLs', () => {
+test('index.html has dir="rtl", lang="ar", exact script order, new SMART MATH MEMORY brand, and zero external URLs', () => {
   const html = readText('index.html');
   assert.match(html, /<html[^>]*\blang="ar"[^>]*\bdir="rtl"|<html[^>]*\bdir="rtl"[^>]*\blang="ar"/i);
   checkNoExternalUrls(html, 'index.html');
-  assert.ok(html.includes('assets/hero-logo.jpg'), 'index.html missing assets/hero-logo.jpg');
+  assert.ok(!html.includes('hero-logo.jpg'), 'index.html must not reference old hero-logo.jpg');
+  assert.ok(!html.includes('حصة مبهرة'), 'index.html must not contain old brand حصة مبهرة');
+  assert.ok(html.includes('ذاكرتي الرياضية الذكية'), 'index.html missing new Arabic brand name');
+  assert.ok(html.includes('SMART MATH MEMORY'), 'index.html missing SMART MATH MEMORY');
+  assert.ok(html.includes('حقوق الملكية للأستاذة هناء علي محمود'), 'index.html missing copyright line');
 
   const iData = html.indexOf('src="js/data-lessons.js"');
   const iExtra = EXTRA_DATA_MODULES.map((rel) => html.indexOf(`src="${rel}"`));
@@ -1042,7 +1089,12 @@ test('js/app.js has zero external URLs, no "المنهج المصري", all 5 sc
   for (const fnName of ['renderHome', 'renderLesson', 'renderSolver', 'renderPractice', 'renderTeacher']) {
     assert.ok(app.includes(`function ${fnName}(`), `Missing screen renderer ${fnName}`);
   }
-  assert.ok(app.includes('assets/hero-logo.jpg'), 'js/app.js should render assets/hero-logo.jpg in hero banner');
+  assert.ok(!app.includes('hero-logo.jpg'), 'js/app.js must not reference old hero-logo.jpg');
+  assert.ok(!app.includes('حصة مبهرة'), 'js/app.js must not contain old brand حصة مبهرة');
+  assert.ok(app.includes('ذاكرتي الرياضية الذكية') && app.includes('SMART MATH MEMORY'), 'js/app.js missing new brand names');
+  assert.ok(app.includes('formatMathHtml') && app.includes('math-frac'), 'js/app.js missing stacked fraction formatter');
+  assert.ok(app.includes('teacherUnlocked') && app.includes('verifyTeacherCode'), 'js/app.js missing teacher password lock');
+  assert.ok(!app.includes('97450124666'), 'js/app.js should hash password rather than storing plaintext literal');
   assert.ok(app.includes('number-circle'), 'js/app.js should render .number-circle badges');
 
   const engineCalls = [...app.matchAll(/\bENGINE\.([a-zA-Z0-9_]+)\s*\(/g)].map((m) => m[1]);
@@ -1113,7 +1165,7 @@ test('js/app.js has zero external URLs, no "المنهج المصري", all 5 sc
   assert.ok(css.includes('.student-summary-table'), 'css/styles.css missing .student-summary-table styles');
 });
 
-test('Zero low-quality/spelled-out hint prompts ("كم بالأرقام؟" / "اقرأ المعطى في أول المسألة") across all 55 lessons', () => {
+test('Zero low-quality/spelled-out hint prompts ("كم بالأرقام؟" / "اقرأ المعطى في أول المسألة") across all 77 lessons', () => {
   const hits = [];
   for (const lesson of GRADE4_DATA.lessons) {
     for (const p of lesson.problems) {
@@ -1154,17 +1206,17 @@ test('No data module contains stale "المنهج المصري" text', () => {
   }
 });
 
-test('js/data-book-pages.js syntax, attach, all 110 textbook JPEGs (55 lessons) exist & non-empty, exact script order, gallery & lightbox', () => {
+test('js/data-book-pages.js syntax, attach, all 154 textbook JPEGs (77 lessons) exist & non-empty, exact script order, gallery & lightbox', () => {
   const bookRel = 'js/data-book-pages.js';
   assert.ok(fs.existsSync(path.join(ROOT, bookRel)), 'Missing js/data-book-pages.js');
   execFileSync(process.execPath, ['--check', path.join(ROOT, bookRel)], { stdio: 'pipe' });
 
-  // Node module export + attach across ALL 55 lessons
+  // Node module export + attach across ALL 77 lessons
   const bookMod = require(path.join(ROOT, bookRel));
   assert.ok(bookMod && bookMod.pages && typeof bookMod.attach === 'function');
   const expectedIds = GRADE4_DATA.lessons.map((l) => l.id);
-  assert.equal(expectedIds.length, 55, 'Expected 55 lessons');
-  assert.equal(Object.keys(bookMod.pages).length, 55, 'Expected 55 entries in bookMod.pages');
+  assert.equal(expectedIds.length, 77, 'Expected 77 lessons');
+  assert.equal(Object.keys(bookMod.pages).length, 77, 'Expected 77 entries in bookMod.pages');
 
   let totalImgs = 0;
   for (const id of expectedIds) {
@@ -1178,7 +1230,7 @@ test('js/data-book-pages.js syntax, attach, all 110 textbook JPEGs (55 lessons) 
       totalImgs++;
     }
   }
-  assert.equal(totalImgs, 110, 'Expected 110 textbook JPEG pages total');
+  assert.equal(totalImgs, 154, 'Expected 154 textbook JPEG pages total');
   bookMod.attach(GRADE4_DATA);
   for (const id of expectedIds) {
     const lesson = GRADE4_DATA.lessons.find((l) => l.id === id);
@@ -1215,7 +1267,7 @@ test('js/data-book-pages.js syntax, attach, all 110 textbook JPEGs (55 lessons) 
   assert.ok(css.includes('.book-pages-grid') && css.includes('.lightbox-dialog'), 'styles.css missing gallery/lightbox styles');
 });
 
-test('js/data-audio.js, all 55 MP3 teacher voice files, js/sound-fx.js, player, mute toggle & visual FX', () => {
+test('js/data-audio.js, all 77 MP3 teacher voice files, js/sound-fx.js, player, mute toggle & visual FX', () => {
   for (const rel of ['js/data-audio.js', 'js/sound-fx.js']) {
     assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing ${rel}`);
     execFileSync(process.execPath, ['--check', path.join(ROOT, rel)], { stdio: 'pipe' });
@@ -1223,7 +1275,7 @@ test('js/data-audio.js, all 55 MP3 teacher voice files, js/sound-fx.js, player, 
 
   const audioMod = require(path.join(ROOT, 'js/data-audio.js'));
   assert.ok(audioMod && audioMod.audio && typeof audioMod.attach === 'function');
-  assert.equal(Object.keys(audioMod.audio).length, 55, 'Expected 55 lesson audio entries');
+  assert.equal(Object.keys(audioMod.audio).length, 77, 'Expected 77 lesson audio entries');
   for (const lesson of GRADE4_DATA.lessons) {
     const src = audioMod.audio[lesson.id];
     assert.ok(src && src.endsWith('.mp3'), `Missing audio path for ${lesson.id}`);
