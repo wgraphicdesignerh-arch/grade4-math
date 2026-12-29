@@ -212,7 +212,9 @@
   var TEACHER_HASH = '6719e9bc-6aee61cb';
 
   function verifyTeacherCode(rawInput) {
-    var digits = toEnglishDigits(String(rawInput || '')).replace(/\s+/g, '');
+    var digits = toEnglishDigits(String(rawInput || ''))
+      .replace(/[\u00A0\u00AD\u034F\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, '')
+      .replace(/\s+/g, '');
     var str = 'smm-gate-v1:' + digits;
     var h1 = 0x811c9dc5;
     var h2 = 0x9e3779b9;

@@ -992,7 +992,7 @@ test('index.html has dir="rtl", lang="ar", exact script order, new SMART MATH ME
   const iData = html.indexOf('src="js/data-lessons.js"');
   const iExtra = EXTRA_DATA_MODULES.map((rel) => html.indexOf(`src="${rel}"`));
   const iEngine = html.indexOf('src="js/hint-engine.js"');
-  const iApp = html.indexOf('src="js/app.js"');
+  const iApp = html.search(/src="js\/app\.js(?:\?[^"]*)?"/);
   assert.ok(iData !== -1 && iEngine !== -1 && iApp !== -1, 'Missing required script tags');
   iExtra.forEach((idx, k) => {
     assert.ok(idx !== -1, `Missing script tag for ${EXTRA_DATA_MODULES[k]}`);
@@ -1300,6 +1300,25 @@ test('js/data-audio.js, all 77 MP3 teacher voice files, js/sound-fx.js, player, 
   assert.ok(app.includes('playCorrect') && app.includes('playWrong') && app.includes('playHint') && app.includes('playNav'), 'app.js missing SoundFX hooks');
   assert.ok(app.includes('burstConfetti') && app.includes('shakeWrong') && app.includes('pulseSuccess'), 'app.js missing visual FX hooks');
   assert.ok(css.includes('.lesson-audio-card') && css.includes('.fx-confetti') && css.includes('.fx-shake-wrong') && css.includes('.fx-pulse-success'), 'styles.css missing audio/FX styles');
+});
+
+test('Teacher password gate accepts clean, Arabic-Indic, spaced, and bidi-wrapped input while rejecting wrong codes', () => {
+  const appSrc = readText('js/app.js');
+  const mHash = appSrc.match(/var TEACHER_HASH = [^;]+;/);
+  const mEng = appSrc.match(/function toEnglishDigits[\s\S]*?\n  \}/);
+  const mVer = appSrc.match(/function verifyTeacherCode[\s\S]*?\n  \}/);
+  assert.ok(mHash && mEng && mVer, 'Missing teacher password gate helpers in js/app.js');
+  const ctx = { ENGINE: HintEngine, Math, String, Number };
+  vm.runInNewContext(`${mHash[0]}\n${mEng[0]}\n${mVer[0]}`, ctx);
+  assert.equal(ctx.verifyTeacherCode('97450124666'), true);
+  assert.equal(ctx.verifyTeacherCode('97450124666\u2069'), true);
+  assert.equal(ctx.verifyTeacherCode('\u206697450124666\u2069'), true);
+  assert.equal(ctx.verifyTeacherCode('\u200f97450124666\u200f'), true);
+  assert.equal(ctx.verifyTeacherCode('\uFEFF974 5012 4666\u200b'), true);
+  assert.equal(ctx.verifyTeacherCode('٩٧٤٥٠١٢٤٦٦٦'), true);
+  assert.equal(ctx.verifyTeacherCode('97450124667'), false);
+  assert.equal(ctx.verifyTeacherCode(''), false);
+  assert.equal(ctx.verifyTeacherCode('97450124666a'), false);
 });
 
 /* ============================ Summary ============================ */
