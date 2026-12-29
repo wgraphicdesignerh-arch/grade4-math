@@ -5,8 +5,8 @@
 /* عند المعلمة داخل صفحة «ملخص الطلاب».                      */
 /* ========================================================= */
 window.FIREBASE_CONFIG = {
-  enabled: false,
-  projectId: '',
-  apiKey: '',
+  enabled: true,
+  projectId: 'grade4-math',
+  apiKey: 'AIzaSyDD6YiEGL4jWfs6Gpvo64IwnTxIWBVCjJc',
   collection: 'students'
 };

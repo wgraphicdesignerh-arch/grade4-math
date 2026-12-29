@@ -1389,7 +1389,12 @@ test('CloudSync module encodes/decodes Firestore docs cleanly and HintEngine.mer
   execFileSync(process.execPath, ['--check', cfgPath], { stdio: 'pipe' });
 
   const CloudSync = require(cloudPath);
-  assert.equal(CloudSync.isConfigured(), false, 'Should start unconfigured until Firebase keys are supplied');
+  const cfgSandbox = { window: {} };
+  vm.runInNewContext(readText('js/firebase-config.js'), cfgSandbox, { filename: 'firebase-config.js' });
+  assert.equal(cfgSandbox.window.FIREBASE_CONFIG.enabled, true, 'Firebase config should be enabled');
+  assert.equal(cfgSandbox.window.FIREBASE_CONFIG.projectId, 'grade4-math', 'Expected projectId grade4-math');
+  assert.ok(String(cfgSandbox.window.FIREBASE_CONFIG.apiKey || '').startsWith('AIza'), 'Expected valid Firebase Web API key');
+  assert.equal(CloudSync.isConfigured(), false, 'Without global FIREBASE_CONFIG loaded in Node context, isConfigured() returns false');
   const docId1 = CloudSync.makeDocId('احمد محمد');
   const docId2 = CloudSync.makeDocId('احمد محمد');
   assert.equal(docId1, docId2, 'makeDocId must be deterministic');
