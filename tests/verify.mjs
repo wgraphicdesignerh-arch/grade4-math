@@ -1367,9 +1367,12 @@ test('Multi-student registry supports isolated progress, Arabic search normaliza
 
     // Verify UI hooks in app.js
     const appSrc = readText('js/app.js');
+    const cssSrc = readText('css/styles.css');
     assert.ok(appSrc.includes('id="teacher-student-search"'), 'Missing teacher search input');
     assert.ok(appSrc.includes('confirm-delete-student'), 'Missing delete student confirmation modal');
     assert.ok(appSrc.includes('data-delete-student-key'), 'Missing delete student button');
+    assert.ok(appSrc.includes('teacher-home-bar') && appSrc.includes('data-open-teacher-summary'), 'Missing prominent teacher home bar');
+    assert.ok(cssSrc.includes('.header-actions .nav-pill-teacher:not(.hidden)'), 'Missing mobile/tablet visibility override for teacher summary button');
 
     HintEngine.clearAllData();
   } finally {

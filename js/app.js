@@ -1036,6 +1036,20 @@
       : (state.userRole === 'student' && savedName
           ? 'أهلاً بك يا ' + escapeHtml(savedName) + ' في ذاكرتي الرياضية الذكية!'
           : 'ذاكرتي الرياضية الذكية');
+    var teacherHomeBarHtml = state.userRole === 'teacher'
+      ? '<div class="teacher-home-bar">' +
+          '<div class="teacher-home-bar-info">' +
+            '<span class="teacher-home-bar-dot" aria-hidden="true">' +
+              '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path><path d="M9 7h7M9 11h5"></path></svg>' +
+            '</span>' +
+            '<span>وضع المعلمة نشط — يمكنك متابعة تقدم جميع الطلاب</span>' +
+          '</div>' +
+          '<div class="teacher-home-bar-actions">' +
+            '<button type="button" class="btn btn-3d-pink btn-sm" data-open-teacher-summary>ملخص الطلاب ←</button>' +
+            '<button type="button" class="btn btn-3d-copy btn-sm" data-switch-role>خروج</button>' +
+          '</div>' +
+        '</div>'
+      : '';
     appEl.innerHTML =
       '<section class="screen">' +
         '<div class="hero-banner">' +
@@ -1052,6 +1066,7 @@
             '<div class="brand-emblem-hero">' + svgBrandEmblem(146, 'heroEmblemGrad') + '</div>' +
           '</div>' +
         '</div>' +
+        teacherHomeBarHtml +
 
         '<div class="progress-strip">' +
           '<div class="mini-stat">' +
@@ -2787,6 +2802,11 @@
     if (target.closest('[data-change-student-name]')) {
       setSidebarOpen(false);
       openStudentGate(getSavedStudentName(), 'student');
+      return;
+    }
+
+    if (target.closest('[data-open-teacher-summary]')) {
+      navigate('teacher', null, { closeDrawer: true });
       return;
     }
 

@@ -530,6 +530,14 @@ h1, h2, h3, h4, p {
   font-size: 0.94rem;
 }
 
+.nav-pill-teacher:not(.hidden) {
+  background: linear-gradient(145deg, #fdf2f8 0%, #fce7f3 100%);
+  border-color: #f472b6;
+  border-bottom-color: #db2777;
+  color: #9d174d;
+  font-weight: 800;
+}
+
 .nav-pill-teacher.active-tab,
 .nav-pill-teacher.is-active {
   background: linear-gradient(145deg, #ff2a8d 0%, #db2777 55%, #831843 100%) !important;
@@ -2988,6 +2996,14 @@ body {
   .header-actions .nav-pill-btn {
     display: none !important;
   }
+  .header-actions .nav-pill-teacher:not(.hidden) {
+    display: inline-flex !important;
+    min-height: 38px;
+    padding: 6px 10px;
+    font-size: 0.78rem;
+    gap: 5px;
+    white-space: nowrap;
+  }
   .header-actions {
     display: flex !important;
     align-items: center;
@@ -2999,6 +3015,17 @@ body {
   }
   .brand-sub {
     display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .header-actions .nav-pill-teacher:not(.hidden) {
+    padding: 5px 8px;
+    font-size: 0.74rem;
+  }
+  .header-actions .nav-pill-teacher svg {
+    width: 15px;
+    height: 15px;
   }
 }
 
@@ -5036,4 +5063,64 @@ body {
   padding: 26px 16px !important;
   color: var(--ink-soft);
   font-weight: 700;
+}
+
+/* Teacher Quick Bar on Home Screen */
+.teacher-home-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  border-radius: var(--radius-lg, 18px);
+  background: linear-gradient(135deg, #fdf2f8 0%, #faf5ff 100%);
+  border: 2px solid #f472b6;
+  box-shadow: 0 8px 20px rgba(219, 39, 119, 0.12);
+}
+
+.teacher-home-bar-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  color: #9d174d;
+  font-size: 0.98rem;
+}
+
+.teacher-home-bar-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #ff2a8d 0%, #db2777 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.teacher-home-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .teacher-home-bar {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+  .teacher-home-bar-info {
+    justify-content: center;
+  }
+  .teacher-home-bar-actions {
+    justify-content: center;
+  }
+  .teacher-home-bar-actions .btn {
+    flex: 1 1 auto;
+  }
 }
