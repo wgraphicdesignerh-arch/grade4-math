@@ -1150,11 +1150,11 @@ test('js/app.js has zero external URLs, no "المنهج المصري", all 5 sc
   assert.ok(app.includes('help-ladder-bar') && app.includes('is-level-3') && app.includes('is-level-4'), 'js/app.js missing progressive help ladder markup');
   assert.ok(css.includes('.help-ladder-bar') && css.includes('.progressive-clue-card'), 'css/styles.css missing progressive help ladder styles');
 
-  // Student name gate & ملخص الطالب labels wired
+  // Student name / role welcome gate & ملخص الطلاب labels wired
   const html = readText('index.html');
-  assert.ok(html.includes('id="student-gate"') && html.includes('ملخص الطالب'), 'index.html missing student gate or ملخص الطالب');
+  assert.ok(html.includes('id="student-gate"') && html.includes('ملخص الطلاب'), 'index.html missing student gate or ملخص الطلاب');
   assert.ok(!html.includes('ملخص المعلم'), 'index.html still contains stale ملخص المعلم');
-  assert.ok(app.includes('setStudentName') && app.includes('getStudentName') && app.includes('ملخص الطالب'), 'js/app.js missing student name gate or ملخص الطالب');
+  assert.ok(app.includes('setStudentName') && app.includes('getStudentName') && app.includes('ملخص الطلاب'), 'js/app.js missing student name gate or ملخص الطلاب');
   assert.ok(!app.includes('ملخص المعلم'), 'js/app.js still contains stale ملخص المعلم');
   assert.ok(app.includes('student-profile-card') && app.includes('نسبة النجاح'), 'js/app.js missing student profile card / نسبة النجاح');
   assert.ok(
@@ -1321,6 +1321,19 @@ test('Teacher password gate accepts clean, Arabic-Indic, spaced, and bidi-wrappe
   assert.equal(ctx.verifyTeacherCode('97450124667'), false);
   assert.equal(ctx.verifyTeacherCode(''), false);
   assert.equal(ctx.verifyTeacherCode('97450124666a'), false);
+});
+
+test('Welcome gate has طالب & المعلمة buttons, paste support, and no password lock inside ملخص الطلاب', () => {
+  const html = readText('index.html');
+  const appSrc = readText('js/app.js');
+  assert.ok(html.includes('id="gate-choose-student"') && html.includes('>طالب<'), 'Missing طالب button on welcome gate');
+  assert.ok(html.includes('id="gate-choose-teacher"') && html.includes('>المعلمة<'), 'Missing المعلمة button on welcome gate');
+  assert.ok(html.includes('id="gate-teacher-form"') && html.includes('id="gate-paste-pass-btn"'), 'Missing teacher password form or paste button on welcome gate');
+  assert.ok(html.includes('ملخص الطلاب'), 'Missing ملخص الطلاب label');
+  assert.ok(!/onpaste\s*=\s*["']?return false/i.test(html), 'Must never block paste');
+  assert.ok(!appSrc.includes('function renderTeacherLock'), 'Old renderTeacherLock inside ملخص الطلاب must be removed');
+  assert.ok(appSrc.includes("openStudentGate('', 'choose')"), 'Boot must always open the welcome role-choice gate');
+  assert.ok(appSrc.includes("state.userRole !== 'teacher'"), 'Teacher summary route must guard by teacher role');
 });
 
 /* ============================ Summary ============================ */

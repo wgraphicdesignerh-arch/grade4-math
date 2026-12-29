@@ -6,7 +6,7 @@
   <meta name="description" content="ذاكرتي الرياضية الذكية — SMART MATH MEMORY: أفهم اليوم.. أتذكر غداً.. أحل بمفردي. المعلمة هناء علي محمود. حقوق الملكية للمعلمة هناء علي محمود.">
   <meta name="theme-color" content="#581c87">
   <title>ذاكرتي الرياضية الذكية — SMART MATH MEMORY</title>
-  <link rel="stylesheet" href="css/styles.css?v=3.0.2">
+  <link rel="stylesheet" href="css/styles.css?v=3.0.3">
 </head>
 <body>
   <div id="student-gate" class="student-gate hidden no-print" role="dialog" aria-modal="true" aria-labelledby="student-gate-title">
@@ -34,13 +34,64 @@
       <h1 id="student-gate-title" class="student-gate-title">ذاكرتي الرياضية الذكية</h1>
       <p class="student-gate-teacher">المعلمة هناء علي محمود</p>
       <p class="student-gate-tagline">(أفهم اليوم.. أتذكر غداً.. أحل بمفردي)</p>
-      <p class="student-gate-sub">اكتب اسمك فقط لنبدأ رحلة التعلّم وحفظ تقدمك</p>
-      <form id="student-gate-form" class="student-gate-form" novalidate>
-        <label for="student-name-input" class="student-gate-label">اسم الطالب</label>
-        <input id="student-name-input" name="studentName" type="text" maxlength="60" class="text-input student-gate-input" placeholder="مثال: أحمد محمد" autocomplete="name" dir="auto">
-        <div id="student-gate-error" class="student-gate-error hidden" role="alert"></div>
-        <button type="submit" class="btn btn-3d-violet btn-lg btn-block">ابدأ التعلّم الآن ←</button>
-      </form>
+
+      <!-- Step 1: Welcome & Role Choice -->
+      <div id="gate-role-step" class="gate-step">
+        <p class="student-gate-sub">مرحباً بك في منصتنا التعليمية! اختر طريقة الدخول للمتابعة:</p>
+        <div class="gate-role-grid">
+          <button type="button" id="gate-choose-student" class="gate-role-btn gate-role-student btn-3d-violet">
+            <span class="gate-role-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path></svg>
+            </span>
+            <span class="gate-role-label">طالب</span>
+            <span class="gate-role-hint">أكتب اسمي وأبدأ التعلّم</span>
+          </button>
+          <button type="button" id="gate-choose-teacher" class="gate-role-btn gate-role-teacher btn-3d-pink">
+            <span class="gate-role-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path><path d="M9 7h7M9 11h5"></path></svg>
+            </span>
+            <span class="gate-role-label">المعلمة</span>
+            <span class="gate-role-hint">الدخول لملخص الطلاب</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 2A: Student Name Form -->
+      <div id="gate-student-step" class="gate-step hidden">
+        <button type="button" class="gate-back-link" data-gate-back>→ رجوع لاختيار نوع الدخول</button>
+        <p class="student-gate-sub">اكتب اسمك فقط لنبدأ رحلة التعلّم وحفظ تقدمك</p>
+        <form id="student-gate-form" class="student-gate-form" novalidate>
+          <label for="student-name-input" class="student-gate-label">اسم الطالب</label>
+          <input id="student-name-input" name="studentName" type="text" maxlength="60" class="text-input student-gate-input" placeholder="مثال: أحمد محمد" autocomplete="off" dir="auto">
+          <div id="student-gate-error" class="student-gate-error hidden" role="alert"></div>
+          <button type="submit" class="btn btn-3d-violet btn-lg btn-block">ابدأ التعلّم الآن ←</button>
+        </form>
+      </div>
+
+      <!-- Step 2B: Teacher Password Form -->
+      <div id="gate-teacher-step" class="gate-step hidden">
+        <button type="button" class="gate-back-link" data-gate-back>→ رجوع لاختيار نوع الدخول</button>
+        <p class="student-gate-sub">أدخلي كلمة المرور لفتح ملخص الطلاب</p>
+        <form id="gate-teacher-form" class="student-gate-form" novalidate>
+          <label for="gate-teacher-password-input" class="student-gate-label">كلمة مرور المعلمة</label>
+          <div class="password-field-wrap">
+            <input id="gate-teacher-password-input" name="teacherPassword" type="password" inputmode="numeric" dir="ltr" class="text-input gate-password-input" placeholder="اكتبي أو الصقي كلمة المرور" autocomplete="off">
+            <button type="button" id="gate-toggle-pass-btn" class="password-eye-btn" aria-label="إظهار كلمة المرور" title="إظهار/إخفاء كلمة المرور">
+              <svg id="gate-eye-show" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <svg id="gate-eye-hide" class="hidden" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"></path><path d="M1 1l22 22"></path></svg>
+            </button>
+          </div>
+          <div class="gate-paste-row">
+            <button type="button" id="gate-paste-pass-btn" class="gate-paste-btn btn-3d-copy">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              <span>لصق كلمة المرور</span>
+            </button>
+          </div>
+          <div id="gate-teacher-error" class="student-gate-error hidden" role="alert"></div>
+          <button type="submit" class="btn btn-3d-pink btn-lg btn-block">دخول إلى ملخص الطلاب ←</button>
+        </form>
+      </div>
+
       <p class="student-gate-credit">حقوق الملكية للمعلمة هناء علي محمود</p>
     </div>
   </div>
@@ -109,12 +160,13 @@
           </svg>
           <span>الرئيسية</span>
         </button>
-        <button type="button" id="header-teacher-btn" class="nav-pill-btn btn-3d-tab nav-pill-teacher">
+        <button type="button" id="header-teacher-btn" class="nav-pill-btn btn-3d-tab nav-pill-teacher hidden">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="11" width="18" height="11" rx="2.5"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            <path d="M9 7h7M9 11h5"></path>
           </svg>
-          <span>ملخص الطالب</span>
+          <span>ملخص الطلاب</span>
         </button>
       </nav>
     </div>
@@ -138,13 +190,14 @@
 
       <div id="sidebar-tree" class="sidebar-inner-scroll"></div>
 
-      <div class="sidebar-footer">
+      <div id="sidebar-teacher-footer" class="sidebar-footer hidden">
         <button type="button" id="sidebar-teacher-btn" class="sidebar-teacher-btn btn-3d-pink btn-block">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="11" width="18" height="11" rx="2.5"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            <path d="M9 7h7M9 11h5"></path>
           </svg>
-          <span>ملخص الطالب</span>
+          <span>ملخص الطلاب</span>
         </button>
       </div>
     </aside>
@@ -169,6 +222,6 @@
   <script src="js/data-audio.js"></script>
   <script src="js/sound-fx.js"></script>
   <script src="js/hint-engine.js"></script>
-  <script src="js/app.js?v=3.0.2"></script>
+  <script src="js/app.js?v=3.0.3"></script>
 </body>
 </html>

@@ -128,15 +128,28 @@
   var sidebarBackdropEl = document.getElementById('sidebar-backdrop');
   var sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
   var sidebarCloseBtn = document.getElementById('sidebar-close-btn');
+  var sidebarTeacherFooterEl = document.getElementById('sidebar-teacher-footer');
   var sidebarTeacherBtn = document.getElementById('sidebar-teacher-btn');
   var headerBackBtn = document.getElementById('header-back-btn');
   var headerBrandBtn = document.getElementById('header-brand-btn');
   var headerHomeBtn = document.getElementById('header-home-btn');
   var headerTeacherBtn = document.getElementById('header-teacher-btn');
   var studentGateEl = document.getElementById('student-gate');
+  var gateRoleStepEl = document.getElementById('gate-role-step');
+  var gateStudentStepEl = document.getElementById('gate-student-step');
+  var gateTeacherStepEl = document.getElementById('gate-teacher-step');
+  var gateChooseStudentBtn = document.getElementById('gate-choose-student');
+  var gateChooseTeacherBtn = document.getElementById('gate-choose-teacher');
   var studentGateFormEl = document.getElementById('student-gate-form');
   var studentNameInputEl = document.getElementById('student-name-input');
   var studentGateErrorEl = document.getElementById('student-gate-error');
+  var gateTeacherFormEl = document.getElementById('gate-teacher-form');
+  var gateTeacherPwInputEl = document.getElementById('gate-teacher-password-input');
+  var gateTogglePassBtn = document.getElementById('gate-toggle-pass-btn');
+  var gateEyeShowEl = document.getElementById('gate-eye-show');
+  var gateEyeHideEl = document.getElementById('gate-eye-hide');
+  var gatePastePassBtn = document.getElementById('gate-paste-pass-btn');
+  var gateTeacherErrorEl = document.getElementById('gate-teacher-error');
   var sidebarStudentBarEl = document.getElementById('sidebar-student-bar');
 
   function getSavedStudentName() {
@@ -146,19 +159,46 @@
     return '';
   }
 
-  function openStudentGate(prefill) {
-    if (!studentGateEl) return;
+  function setGateStep(step) {
+    if (gateRoleStepEl) gateRoleStepEl.classList.toggle('hidden', step !== 'choose');
+    if (gateStudentStepEl) gateStudentStepEl.classList.toggle('hidden', step !== 'student');
+    if (gateTeacherStepEl) gateTeacherStepEl.classList.toggle('hidden', step !== 'teacher');
     if (studentGateErrorEl) {
       studentGateErrorEl.textContent = '';
       studentGateErrorEl.classList.add('hidden');
     }
-    if (studentNameInputEl) {
-      studentNameInputEl.value = typeof prefill === 'string' ? prefill : getSavedStudentName();
+    if (gateTeacherErrorEl) {
+      gateTeacherErrorEl.textContent = '';
+      gateTeacherErrorEl.classList.add('hidden');
     }
+    if (step === 'student') {
+      setTimeout(function () {
+        if (studentNameInputEl) studentNameInputEl.focus();
+      }, 30);
+    } else if (step === 'teacher') {
+      if (gateTeacherPwInputEl) {
+        gateTeacherPwInputEl.type = 'password';
+      }
+      if (gateEyeShowEl) gateEyeShowEl.classList.remove('hidden');
+      if (gateEyeHideEl) gateEyeHideEl.classList.add('hidden');
+      if (gateTogglePassBtn) gateTogglePassBtn.setAttribute('aria-label', 'إظهار كلمة المرور');
+      setTimeout(function () {
+        if (gateTeacherPwInputEl) gateTeacherPwInputEl.focus();
+      }, 30);
+    }
+  }
+
+  function openStudentGate(prefill, step) {
+    if (!studentGateEl) return;
+    var targetStep = step || 'choose';
+    if (studentNameInputEl) {
+      studentNameInputEl.value = typeof prefill === 'string' ? prefill : '';
+    }
+    if (gateTeacherPwInputEl && targetStep === 'choose') {
+      gateTeacherPwInputEl.value = '';
+    }
+    setGateStep(targetStep);
     studentGateEl.classList.remove('hidden');
-    setTimeout(function () {
-      if (studentNameInputEl) studentNameInputEl.focus();
-    }, 30);
   }
 
   function closeStudentGate() {
@@ -166,10 +206,32 @@
     studentGateEl.classList.add('hidden');
   }
 
+  function syncRoleUI() {
+    var isTeacherRole = state.userRole === 'teacher';
+    if (headerTeacherBtn) {
+      headerTeacherBtn.classList.toggle('hidden', !isTeacherRole);
+    }
+    if (sidebarTeacherFooterEl) {
+      sidebarTeacherFooterEl.classList.toggle('hidden', !isTeacherRole);
+    }
+  }
+
   function renderStudentBar() {
     if (!sidebarStudentBarEl) return;
+    if (state.userRole === 'teacher') {
+      sidebarStudentBarEl.classList.remove('hidden');
+      sidebarStudentBarEl.innerHTML =
+        '<div class="sidebar-student-info">' +
+          '<span class="sidebar-student-dot sidebar-teacher-dot" aria-hidden="true">' +
+            '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>' +
+          '</span>' +
+          '<span class="sidebar-student-name">وضع المعلمة</span>' +
+        '</div>' +
+        '<button type="button" class="btn-3d-copy change-name-btn" data-switch-role>خروج</button>';
+      return;
+    }
     var name = getSavedStudentName();
-    if (!name) {
+    if (!name || state.userRole !== 'student') {
       sidebarStudentBarEl.innerHTML = '';
       sidebarStudentBarEl.classList.add('hidden');
       return;
@@ -182,7 +244,10 @@
         '</span>' +
         '<span class="sidebar-student-name">أهلاً يا ' + escapeHtml(name) + '</span>' +
       '</div>' +
-      '<button type="button" class="btn-3d-copy change-name-btn" data-change-student-name>تغيير الاسم</button>';
+      '<div class="sidebar-student-actions">' +
+        '<button type="button" class="btn-3d-copy change-name-btn" data-change-student-name>تغيير الاسم</button>' +
+        '<button type="button" class="btn-3d-copy change-name-btn" data-switch-role>خروج</button>' +
+      '</div>';
   }
 
   var state = {
@@ -202,9 +267,8 @@
     practice: null,
     teacherFilter: 'all',
     showStudentDetails: false,
+    userRole: null, // null | 'student' | 'teacher'
     teacherUnlocked: false,
-    teacherLockError: '',
-    teacherShowPass: false,
     independentFeedback: {},
     modal: null
   };
@@ -694,22 +758,19 @@
       }
       if (!opts.fromHash) setHash('#/practice/' + encodeURIComponent(lessonId));
     } else if (screen === 'teacher') {
+      if (state.userRole !== 'teacher' || !state.teacherUnlocked) {
+        return navigate('home', null, { fromHash: opts.fromHash, closeDrawer: opts.closeDrawer });
+      }
       state.lessonId = null;
       state.activeUnitId = null;
       state.activeProblem = null;
       state.activeSession = null;
       state.feedback = null;
       state.showStudentDetails = false;
-      state.teacherLockError = '';
       if (!opts.fromHash) setHash('#/teacher');
     }
 
-    if (screen !== 'teacher') {
-      state.teacherUnlocked = false;
-      state.teacherLockError = '';
-      state.teacherShowPass = false;
-    }
-
+    syncRoleUI();
     stopLessonAudio();
     if (!opts.fromHash && SFX && typeof SFX.playNav === 'function') {
       SFX.playNav();
@@ -1889,44 +1950,9 @@
       '</section>';
   }
 
-  function renderTeacherLock() {
-    var errHtml = state.teacherLockError
-      ? '<div class="teacher-lock-error" role="alert">' + escapeHtml(state.teacherLockError) + '</div>'
-      : '';
-    var show = !!state.teacherShowPass;
-    appEl.innerHTML =
-      '<section class="screen">' +
-        '<div class="back-row"><button type="button" class="back-btn-inline btn-3d-copy" data-go-home>' + iconArrowBack() + '<span>العودة للرئيسية</span></button></div>' +
-        '<div class="teacher-lock-wrap">' +
-          '<div class="teacher-lock-card">' +
-            '<div class="teacher-lock-icon" aria-hidden="true">' +
-              '<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2.5"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path><circle cx="12" cy="16.5" r="1.4" fill="currentColor" stroke="none"></circle></svg>' +
-            '</div>' +
-            '<h1 class="teacher-lock-title">ملخص الطالب محمي بكلمة مرور</h1>' +
-            '<p class="teacher-lock-sub">هذا القسم مخصّص للمعلم فقط لمتابعة تقدم الطالب</p>' +
-            '<form id="teacher-lock-form" class="teacher-lock-form" novalidate>' +
-              '<label for="teacher-password-input" class="student-gate-label">كلمة مرور المعلم</label>' +
-              '<div class="password-field-wrap">' +
-                '<input id="teacher-password-input" name="teacherPassword" type="' + (show ? 'text' : 'password') + '" inputmode="numeric" dir="ltr" class="text-input" placeholder="•••••••••••" autocomplete="off">' +
-                '<button type="button" class="password-eye-btn" data-toggle-teacher-pass aria-label="' + (show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور') + '">' +
-                  (show
-                    ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"></path><path d="M1 1l22 22"></path></svg>'
-                    : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>') +
-                '</button>' +
-              '</div>' +
-              errHtml +
-              '<button type="submit" class="btn btn-3d-violet btn-lg btn-block">دخول إلى الملخص ←</button>' +
-            '</form>' +
-          '</div>' +
-        '</div>' +
-      '</section>';
-    var pwInp = document.getElementById('teacher-password-input');
-    if (pwInp) pwInp.focus();
-  }
-
   function renderTeacher(summary) {
-    if (!state.teacherUnlocked) {
-      renderTeacherLock();
+    if (state.userRole !== 'teacher' || !state.teacherUnlocked) {
+      navigate('home');
       return;
     }
     var overall = summary.overall || {};
@@ -2150,12 +2176,12 @@
 
     appEl.innerHTML =
       '<section class="screen">' +
-        '<div class="print-only-header"><h1>ملخص الطالب — ذاكرتي الرياضية الذكية (SMART MATH MEMORY)</h1><p>اسم الطالب: ' + escapeHtml(studentDisplayName) + ' | تاريخ الطباعة: ' + escapeHtml(formatDateTime(new Date().toISOString())) + ' | حقوق الملكية للمعلمة هناء علي محمود</p></div>' +
+        '<div class="print-only-header"><h1>ملخص الطلاب — ذاكرتي الرياضية الذكية (SMART MATH MEMORY)</h1><p>اسم الطالب: ' + escapeHtml(studentDisplayName) + ' | تاريخ الطباعة: ' + escapeHtml(formatDateTime(new Date().toISOString())) + ' | حقوق الملكية للمعلمة هناء علي محمود</p></div>' +
         '<div class="teacher-unlocked-topbar no-print">' +
           '<button type="button" class="back-btn-inline btn-3d-copy" data-go-home>' + iconArrowBack() + '<span>العودة للرئيسية</span></button>' +
-          '<button type="button" class="btn btn-3d-pink btn-sm" id="lock-teacher-btn">قفل الملخص</button>' +
+          '<button type="button" class="btn btn-3d-pink btn-sm" id="lock-teacher-btn">خروج / تبديل المستخدم</button>' +
         '</div>' +
-        '<div class="section-header-row"><div><h1 class="page-title">ملخص الطالب</h1><p class="page-subtitle">اضغط على «عرض التفاصيل» لمشاهدة تقرير الصح والخطأ، نسبة النجاح، ومدى إتقان كل درس.</p></div></div>' +
+        '<div class="section-header-row"><div><h1 class="page-title">ملخص الطلاب</h1><p class="page-subtitle">اضغط على «عرض التفاصيل» لمشاهدة تقرير الصح والخطأ، نسبة النجاح، ومدى إتقان كل درس.</p></div></div>' +
         summaryTableHtml +
         fullDetailsHtml +
       '</section>';
@@ -2583,26 +2609,17 @@
 
     if (target.closest('[data-change-student-name]')) {
       setSidebarOpen(false);
-      openStudentGate(getSavedStudentName());
+      openStudentGate(getSavedStudentName(), 'student');
       return;
     }
 
-    if (target.closest('#lock-teacher-btn')) {
+    if (target.closest('[data-switch-role]') || target.closest('#lock-teacher-btn')) {
+      setSidebarOpen(false);
+      state.userRole = null;
       state.teacherUnlocked = false;
-      state.teacherLockError = '';
-      state.teacherShowPass = false;
       state.showStudentDetails = false;
-      render();
-      return;
-    }
-
-    if (target.closest('[data-toggle-teacher-pass]')) {
-      var curPw = document.getElementById('teacher-password-input');
-      var curVal = curPw ? curPw.value : '';
-      state.teacherShowPass = !state.teacherShowPass;
-      render();
-      var nextPw = document.getElementById('teacher-password-input');
-      if (nextPw) { nextPw.value = curVal; nextPw.focus(); }
+      syncRoleUI();
+      openStudentGate('', 'choose');
       return;
     }
 
@@ -2657,22 +2674,6 @@
   }
 
   appEl.addEventListener('submit', function (e) {
-    if (e.target && e.target.id === 'teacher-lock-form') {
-      e.preventDefault();
-      var pwEl = document.getElementById('teacher-password-input');
-      var rawPw = pwEl ? pwEl.value : '';
-      if (verifyTeacherCode(rawPw)) {
-        state.teacherUnlocked = true;
-        state.teacherLockError = '';
-        state.teacherShowPass = false;
-        if (SFX && SFX.playCorrect) SFX.playCorrect();
-      } else {
-        state.teacherLockError = 'كلمة المرور غير صحيحة — جرّب مرة أخرى.';
-        if (SFX && SFX.playWrong) SFX.playWrong();
-      }
-      render();
-      return;
-    }
     if (e.target && e.target.id === 'hint-answer-form') {
       e.preventDefault();
       var input = document.getElementById('hint-answer-input');
@@ -2729,7 +2730,82 @@
     sidebarStudentBarEl.addEventListener('click', function (e) {
       if (e.target.closest('[data-change-student-name]')) {
         setSidebarOpen(false);
-        openStudentGate(getSavedStudentName());
+        openStudentGate(getSavedStudentName(), 'student');
+      } else if (e.target.closest('[data-switch-role]')) {
+        setSidebarOpen(false);
+        state.userRole = null;
+        state.teacherUnlocked = false;
+        state.showStudentDetails = false;
+        syncRoleUI();
+        openStudentGate('', 'choose');
+      }
+    });
+  }
+
+  if (gateChooseStudentBtn) {
+    gateChooseStudentBtn.addEventListener('click', function () {
+      if (SFX && SFX.playNav) SFX.playNav();
+      if (studentNameInputEl) studentNameInputEl.value = '';
+      setGateStep('student');
+    });
+  }
+
+  if (gateChooseTeacherBtn) {
+    gateChooseTeacherBtn.addEventListener('click', function () {
+      if (SFX && SFX.playNav) SFX.playNav();
+      if (gateTeacherPwInputEl) gateTeacherPwInputEl.value = '';
+      setGateStep('teacher');
+    });
+  }
+
+  if (studentGateEl) {
+    studentGateEl.addEventListener('click', function (e) {
+      if (e.target.closest('[data-gate-back]')) {
+        if (SFX && SFX.playNav) SFX.playNav();
+        setGateStep('choose');
+      }
+    });
+  }
+
+  if (gateTogglePassBtn && gateTeacherPwInputEl) {
+    gateTogglePassBtn.addEventListener('click', function () {
+      var willShow = gateTeacherPwInputEl.type === 'password';
+      gateTeacherPwInputEl.type = willShow ? 'text' : 'password';
+      if (gateEyeShowEl) gateEyeShowEl.classList.toggle('hidden', willShow);
+      if (gateEyeHideEl) gateEyeHideEl.classList.toggle('hidden', !willShow);
+      gateTogglePassBtn.setAttribute('aria-label', willShow ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور');
+      gateTeacherPwInputEl.focus();
+    });
+  }
+
+  if (gatePastePassBtn && gateTeacherPwInputEl) {
+    gatePastePassBtn.addEventListener('click', function () {
+      if (gateTeacherErrorEl) {
+        gateTeacherErrorEl.textContent = '';
+        gateTeacherErrorEl.classList.add('hidden');
+      }
+      if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+        navigator.clipboard.readText().then(function (txt) {
+          if (txt) {
+            gateTeacherPwInputEl.value = txt;
+            gateTeacherPwInputEl.focus();
+          } else if (gateTeacherErrorEl) {
+            gateTeacherErrorEl.textContent = 'الحافظة فارغة — انسخي كلمة المرور ثم اضغطي لصق.';
+            gateTeacherErrorEl.classList.remove('hidden');
+          }
+        }).catch(function () {
+          gateTeacherPwInputEl.focus();
+          if (gateTeacherErrorEl) {
+            gateTeacherErrorEl.textContent = 'اضغطي مطوّلاً داخل الخانة (أو Ctrl+V) للصق كلمة المرور.';
+            gateTeacherErrorEl.classList.remove('hidden');
+          }
+        });
+      } else {
+        gateTeacherPwInputEl.focus();
+        if (gateTeacherErrorEl) {
+          gateTeacherErrorEl.textContent = 'اضغطي مطوّلاً داخل الخانة (أو Ctrl+V) للصق كلمة المرور.';
+          gateTeacherErrorEl.classList.remove('hidden');
+        }
       }
     });
   }
@@ -2750,8 +2826,39 @@
       if (ENGINE && typeof ENGINE.setStudentName === 'function') {
         ENGINE.setStudentName(trimmed);
       }
+      state.userRole = 'student';
+      state.teacherUnlocked = false;
+      syncRoleUI();
       closeStudentGate();
-      render();
+      if (SFX && SFX.playCorrect) SFX.playCorrect();
+      navigate('home');
+    });
+  }
+
+  if (gateTeacherFormEl) {
+    gateTeacherFormEl.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var rawPw = gateTeacherPwInputEl ? gateTeacherPwInputEl.value : '';
+      if (verifyTeacherCode(rawPw)) {
+        state.userRole = 'teacher';
+        state.teacherUnlocked = true;
+        if (gateTeacherErrorEl) {
+          gateTeacherErrorEl.textContent = '';
+          gateTeacherErrorEl.classList.add('hidden');
+        }
+        if (gateTeacherPwInputEl) gateTeacherPwInputEl.value = '';
+        syncRoleUI();
+        closeStudentGate();
+        if (SFX && SFX.playCorrect) SFX.playCorrect();
+        navigate('teacher');
+      } else {
+        if (gateTeacherErrorEl) {
+          gateTeacherErrorEl.textContent = 'كلمة المرور غير صحيحة — حاولي مرة أخرى.';
+          gateTeacherErrorEl.classList.remove('hidden');
+        }
+        if (SFX && SFX.playWrong) SFX.playWrong();
+        if (gateTeacherPwInputEl) gateTeacherPwInputEl.focus();
+      }
     });
   }
 
@@ -2797,8 +2904,7 @@
   });
 
   /* -------------------- Boot -------------------- */
+  syncRoleUI();
   applyHashRoute();
-  if (!getSavedStudentName()) {
-    openStudentGate('');
-  }
+  openStudentGate('', 'choose');
 })();
