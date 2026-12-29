@@ -2034,7 +2034,7 @@
 
   function getTeacherStudentsList(fallbackSummary) {
     if (ENGINE && typeof ENGINE.getAllStudentsSummaries === 'function') {
-      return ENGINE.getAllStudentsSummaries(allLessons);
+      return ENGINE.getAllStudentsSummaries(getLessons());
     }
     return fallbackSummary ? [fallbackSummary] : [];
   }

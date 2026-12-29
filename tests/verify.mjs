@@ -1444,6 +1444,7 @@ test('CloudSync module encodes/decodes Firestore docs cleanly and HintEngine.mer
 
   const html = readText('index.html');
   assert.ok(html.includes('js/firebase-config.js') && html.includes('js/cloud-sync.js'), 'index.html missing cloud sync scripts');
+  assert.ok(!readText('js/app.js').includes('getAllStudentsSummaries(allLessons)'), 'app.js must call getLessons(), not out-of-scope allLessons');
 });
 
 /* ============================ Summary ============================ */
