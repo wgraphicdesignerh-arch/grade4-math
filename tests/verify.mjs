@@ -81,7 +81,7 @@ function checkNoExternalUrls(content, label) {
   assert.equal(allowed.length, 0, `${label} contains external URL(s): ${allowed.join(', ')}`);
 }
 
-/* ============================ Exact Printed PDF TOC (13 Units, 77 Lessons) ============================ */
+/* ============================ Exact Printed PDF TOC (14 Units, 88 Lessons) ============================ */
 
 const EXPECTED_UNITS = [
   {
@@ -115,6 +115,22 @@ const EXPECTED_UNITS = [
       { code: '3-6', id: 'u3-l6', title: 'ضرب أعداد من رقمين ومن ثلاثة أرقام في أعداد من رقم واحد' },
       { code: '3-7', id: 'u3-l7', title: 'الضرب في عدد من رقم واحد' },
       { code: '3-8', id: 'u3-l8', title: 'النمذجة في الرياضيات' }
+    ]
+  },
+  {
+    id: 'unit-4', term: 1, number: 4, title: 'استعمال الطرائق والخواص للضرب في عدد من رقمين',
+    lessons: [
+      { code: '4-1', id: 'u4-l1', title: 'الحساب الذهني: الضرب في مضاعفات العدد 10' },
+      { code: '4-2', id: 'u4-l2', title: 'استعمال النماذج لضرب عدد من رقمين في مضاعفات العدد 10' },
+      { code: '4-3', id: 'u4-l3', title: 'التقدير: استعمال التقريب' },
+      { code: '4-4', id: 'u4-l4', title: 'التقدير: استعمال الأعداد المتناغمة' },
+      { code: '4-5', id: 'u4-l5', title: 'الشبكات ونواتج الضرب الجزئية' },
+      { code: '4-6', id: 'u4-l6', title: 'الضرب باستعمال خاصية التوزيع' },
+      { code: '4-7', id: 'u4-l7', title: 'استعمال نواتج الضرب الجزئية للضرب في عدد من رقمين' },
+      { code: '4-8', id: 'u4-l8', title: 'ضرب عدد من رقمين في مضاعفات العدد 10' },
+      { code: '4-9', id: 'u4-l9', title: 'ضرب عدد من رقمين في عدد من رقمين' },
+      { code: '4-10', id: 'u4-l10', title: 'متابعة الضرب في عدد من رقمين' },
+      { code: '4-11', id: 'u4-l11', title: 'فهم المسألة والمثابرة في حلها' }
     ]
   },
   {
@@ -230,6 +246,7 @@ const EXPECTED_UNITS = [
 
 const EXTRA_DATA_MODULES = [
   'js/data-term1-units1-3.js',
+  'js/data-term1-unit4.js',
   'js/data-term1-5-term2-9-10.js',
   'js/data-term2-units6-8.js',
   'js/data-term2-units11-14.js'
@@ -261,7 +278,7 @@ test('Files exist in expected structure (no old hero-logo.jpg)', () => {
   assert.ok(!fs.existsSync(path.join(ROOT, 'assets/hero-logo.jpg')), 'Old assets/hero-logo.jpg should be removed');
 });
 
-test('js/data-lessons.js + all 4 extra data modules load cleanly in Node and register all 77 lessons', () => {
+test('js/data-lessons.js + all 5 extra data modules load cleanly in Node and register all 88 lessons', () => {
   GRADE4_DATA = require(path.join(ROOT, 'js/data-lessons.js'));
   assert.ok(GRADE4_DATA && typeof GRADE4_DATA === 'object');
   assert.equal(GRADE4_DATA.lessons.length, 2, 'Base data-lessons.js must keep its 2 flagship lessons');
@@ -271,7 +288,7 @@ test('js/data-lessons.js + all 4 extra data modules load cleanly in Node and reg
     assert.equal(typeof mod.register, 'function', `${rel} must export register(target)`);
     mod.register(GRADE4_DATA);
   }
-  assert.equal(GRADE4_DATA.lessons.length, 77, `Expected 77 total registered lessons, got ${GRADE4_DATA.lessons.length}`);
+  assert.equal(GRADE4_DATA.lessons.length, 88, `Expected 88 total registered lessons, got ${GRADE4_DATA.lessons.length}`);
 });
 
 test('js/hint-engine.js loads cleanly in Node and exports HintEngine', () => {
@@ -279,7 +296,7 @@ test('js/hint-engine.js loads cleanly in Node and exports HintEngine', () => {
   assert.ok(HintEngine && typeof HintEngine === 'object');
 });
 
-test('All data modules and js/hint-engine.js register browser window globals (77 seeded)', () => {
+test('All data modules and js/hint-engine.js register browser window globals (88 seeded)', () => {
   const sandbox = { window: {}, console };
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
@@ -288,7 +305,7 @@ test('All data modules and js/hint-engine.js register browser window globals (77
   }
   assert.ok(sandbox.window.GRADE4_DATA, 'window.GRADE4_DATA missing');
   assert.ok(sandbox.window.HintEngine, 'window.HintEngine missing');
-  assert.equal(sandbox.window.GRADE4_DATA.lessons.length, 77);
+  assert.equal(sandbox.window.GRADE4_DATA.lessons.length, 88);
   const unseeded = sandbox.window.GRADE4_DATA.units.flatMap((u) => u.lessons.filter((l) => !l.seeded));
   assert.equal(unseeded.length, 0, `Unseeded lessons remaining in browser mode: ${unseeded.map((l) => l.id).join(', ')}`);
 });
@@ -310,11 +327,11 @@ test('GRADE4_DATA.meta has all required fields and no stale "المنهج الم
   assert.ok(!GRADE4_DATA.meta.curriculum.includes('المنهج المصري'), 'meta.curriculum still says المنهج المصري');
 });
 
-test('GRADE4_DATA.units matches exact printed PDF TOC (13 units, 77 lessons, code, title, term, order, seeded)', () => {
-  assert.equal(GRADE4_DATA.units.length, EXPECTED_UNITS.length, 'Expected 13 units');
+test('GRADE4_DATA.units matches exact printed PDF TOC (14 units, 88 lessons, code, title, term, order, seeded)', () => {
+  assert.equal(GRADE4_DATA.units.length, EXPECTED_UNITS.length, 'Expected 14 units');
 
   const unitNumbers = GRADE4_DATA.units.map((u) => u.number).sort((a, b) => a - b);
-  assert.deepEqual(unitNumbers, [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+  assert.deepEqual(unitNumbers, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
 
   const mathDir = path.resolve(ROOT, '..', 'math');
   if (fs.existsSync(mathDir)) {
@@ -322,6 +339,9 @@ test('GRADE4_DATA.units matches exact printed PDF TOC (13 units, 77 lessons, cod
       ...fs.readdirSync(mathDir).filter((f) => f.endsWith('.pdf')),
       ...(fs.existsSync(path.join(mathDir, 'New folder'))
         ? fs.readdirSync(path.join(mathDir, 'New folder')).filter((f) => f.endsWith('.pdf'))
+        : []),
+      ...(fs.existsSync(path.join(mathDir, 'New folder (2)'))
+        ? fs.readdirSync(path.join(mathDir, 'New folder (2)')).filter((f) => f.endsWith('.pdf'))
         : [])
     ];
     const pdfUnits = pdfs
@@ -331,7 +351,7 @@ test('GRADE4_DATA.units matches exact printed PDF TOC (13 units, 77 lessons, cod
       })
       .filter((n) => n !== null)
       .sort((a, b) => a - b);
-    assert.deepEqual(unitNumbers, pdfUnits, 'Units must match PDFs in D:\\appp\\math (incl. New folder)');
+    assert.deepEqual(unitNumbers, pdfUnits, 'Units must match PDFs in D:\\appp\\math (incl. New folders)');
   }
 
   const issues = [];
@@ -375,7 +395,7 @@ test('GRADE4_DATA.units matches exact printed PDF TOC (13 units, 77 lessons, cod
   assert.equal(issues.length, 0, `${issues.length} TOC mismatch(es):\n  - ${issues.slice(0, 30).join('\n  - ')}`);
 });
 
-test('All 77 lessons have rich explanation (>=60, steps>=3, walkthrough>=2), EXACTLY 10 problems, EXACTLY 5 independentQuestions, >=5 practice items, unique IDs', () => {
+test('All 88 lessons have rich explanation (>=60, steps>=3, walkthrough>=2), EXACTLY 10 problems, EXACTLY 5 independentQuestions, >=5 practice items, unique IDs', () => {
   const seenIds = new Set();
   const issues = [];
   const trackId = (id, label) => {
@@ -514,7 +534,7 @@ test('All 77 lessons have rich explanation (>=60, steps>=3, walkthrough>=2), EXA
 
 /* ============================ 3. Pedagogical Anti-Spoiler Audit ============================ */
 
-test('All 77 lessons: hint questions and smallerVersions end with ؟ and avoid direct answer leaks', () => {
+test('All 88 lessons: hint questions and smallerVersions end with ؟ and avoid direct answer leaks', () => {
   const issues = [];
   for (const lesson of GRADE4_DATA.lessons) {
     for (const p of lesson.problems) {
@@ -845,7 +865,7 @@ test('HintEngine storage + getTeacherSummary mastery, wrongSteps, hintsUsed, sol
     HintEngine.saveSession(s2);
 
     const summary = HintEngine.getTeacherSummary(GRADE4_DATA.lessons);
-    assert.equal(summary.overall.totalSeededLessons, 77);
+    assert.equal(summary.overall.totalSeededLessons, 88);
     assert.equal(summary.overall.completedSessions, 2);
     assert.equal(summary.overall.solvedAloneCount, 1);
     assert.equal(summary.overall.masteredCount, 1);
@@ -992,7 +1012,7 @@ test('index.html has dir="rtl", lang="ar", exact script order, new SMART MATH ME
   assert.ok(!html.includes('للأستاذة'), 'index.html must not contain old للأستاذة wording');
 
   const iData = html.search(/src="js\/data-lessons\.js(?:\?[^"]*)?"/);
-  const iExtra = EXTRA_DATA_MODULES.map((rel) => html.indexOf(`src="${rel}"`));
+  const iExtra = EXTRA_DATA_MODULES.map((rel) => html.search(new RegExp(`src="${escapeRegExp(rel)}(?:\\?[^"]*)?"`)));
   const iEngine = html.search(/src="js\/hint-engine\.js(?:\?[^"]*)?"/);
   const iApp = html.search(/src="js\/app\.js(?:\?[^"]*)?"/);
   assert.ok(iData !== -1 && iEngine !== -1 && iApp !== -1, 'Missing required script tags');
@@ -1167,7 +1187,7 @@ test('js/app.js has zero external URLs, no "المنهج المصري", all 5 sc
   assert.ok(css.includes('.student-summary-table'), 'css/styles.css missing .student-summary-table styles');
 });
 
-test('Zero low-quality/spelled-out hint prompts ("كم بالأرقام؟" / "اقرأ المعطى في أول المسألة") across all 77 lessons', () => {
+test('Zero low-quality/spelled-out hint prompts ("كم بالأرقام؟" / "اقرأ المعطى في أول المسألة") across all 88 lessons', () => {
   const hits = [];
   for (const lesson of GRADE4_DATA.lessons) {
     for (const p of lesson.problems) {
@@ -1208,17 +1228,17 @@ test('No data module contains stale "المنهج المصري" text', () => {
   }
 });
 
-test('js/data-book-pages.js syntax, attach, all 154 textbook JPEGs (77 lessons) exist & non-empty, exact script order, gallery & lightbox', () => {
+test('js/data-book-pages.js syntax, attach, all 176 textbook JPEGs (88 lessons) exist & non-empty, exact script order, gallery & lightbox', () => {
   const bookRel = 'js/data-book-pages.js';
   assert.ok(fs.existsSync(path.join(ROOT, bookRel)), 'Missing js/data-book-pages.js');
   execFileSync(process.execPath, ['--check', path.join(ROOT, bookRel)], { stdio: 'pipe' });
 
-  // Node module export + attach across ALL 77 lessons
+  // Node module export + attach across ALL 88 lessons
   const bookMod = require(path.join(ROOT, bookRel));
   assert.ok(bookMod && bookMod.pages && typeof bookMod.attach === 'function');
   const expectedIds = GRADE4_DATA.lessons.map((l) => l.id);
-  assert.equal(expectedIds.length, 77, 'Expected 77 lessons');
-  assert.equal(Object.keys(bookMod.pages).length, 77, 'Expected 77 entries in bookMod.pages');
+  assert.equal(expectedIds.length, 88, 'Expected 88 lessons');
+  assert.equal(Object.keys(bookMod.pages).length, 88, 'Expected 88 entries in bookMod.pages');
 
   let totalImgs = 0;
   for (const id of expectedIds) {
@@ -1232,7 +1252,7 @@ test('js/data-book-pages.js syntax, attach, all 154 textbook JPEGs (77 lessons) 
       totalImgs++;
     }
   }
-  assert.equal(totalImgs, 154, 'Expected 154 textbook JPEG pages total');
+  assert.equal(totalImgs, 176, 'Expected 176 textbook JPEG pages total');
   bookMod.attach(GRADE4_DATA);
   for (const id of expectedIds) {
     const lesson = GRADE4_DATA.lessons.find((l) => l.id === id);
@@ -1252,7 +1272,7 @@ test('js/data-book-pages.js syntax, attach, all 154 textbook JPEGs (77 lessons) 
   // Script order in index.html
   const html = readText('index.html');
   const iLastExtra = html.indexOf('src="js/data-term2-units11-14.js"');
-  const iBook = html.indexOf('src="js/data-book-pages.js"');
+  const iBook = html.search(/src="js\/data-book-pages\.js(?:\?[^"]*)?"/);
   const iEngine = html.search(/src="js\/hint-engine\.js(?:\?[^"]*)?"/);
   assert.ok(iLastExtra !== -1 && iBook !== -1 && iEngine !== -1);
   assert.ok(iLastExtra < iBook && iBook < iEngine, 'data-book-pages.js must load right after data-term2-units11-14.js and before hint-engine.js');
@@ -1269,7 +1289,7 @@ test('js/data-book-pages.js syntax, attach, all 154 textbook JPEGs (77 lessons) 
   assert.ok(css.includes('.book-pages-grid') && css.includes('.lightbox-dialog'), 'styles.css missing gallery/lightbox styles');
 });
 
-test('js/data-audio.js, all 77 MP3 teacher voice files, js/sound-fx.js, player, mute toggle & visual FX', () => {
+test('js/data-audio.js, all 88 MP3 teacher voice files, js/sound-fx.js, player, mute toggle & visual FX', () => {
   for (const rel of ['js/data-audio.js', 'js/sound-fx.js']) {
     assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing ${rel}`);
     execFileSync(process.execPath, ['--check', path.join(ROOT, rel)], { stdio: 'pipe' });
@@ -1277,7 +1297,7 @@ test('js/data-audio.js, all 77 MP3 teacher voice files, js/sound-fx.js, player, 
 
   const audioMod = require(path.join(ROOT, 'js/data-audio.js'));
   assert.ok(audioMod && audioMod.audio && typeof audioMod.attach === 'function');
-  assert.equal(Object.keys(audioMod.audio).length, 77, 'Expected 77 lesson audio entries');
+  assert.equal(Object.keys(audioMod.audio).length, 88, 'Expected 88 lesson audio entries');
   for (const lesson of GRADE4_DATA.lessons) {
     const src = audioMod.audio[lesson.id];
     assert.ok(src && src.endsWith('.mp3'), `Missing audio path for ${lesson.id}`);
@@ -1290,8 +1310,8 @@ test('js/data-audio.js, all 77 MP3 teacher voice files, js/sound-fx.js, player, 
 
   const html = readText('index.html');
   assert.ok(html.includes('id="sfx-toggle-btn"'), 'index.html missing #sfx-toggle-btn');
-  const iBook = html.indexOf('src="js/data-book-pages.js"');
-  const iAudio = html.indexOf('src="js/data-audio.js"');
+  const iBook = html.search(/src="js\/data-book-pages\.js(?:\?[^"]*)?"/);
+  const iAudio = html.search(/src="js\/data-audio\.js(?:\?[^"]*)?"/);
   const iSfx = html.indexOf('src="js/sound-fx.js"');
   const iEngine = html.search(/src="js\/hint-engine\.js(?:\?[^"]*)?"/);
   assert.ok(iBook < iAudio && iAudio < iSfx && iSfx < iEngine, 'data-audio.js and sound-fx.js load order invalid');
@@ -1400,10 +1420,12 @@ test('CloudSync module encodes/decodes Firestore docs cleanly and HintEngine.mer
   assert.equal(docId1, docId2, 'makeDocId must be deterministic');
   assert.match(docId1, /^st_[0-9a-f]{24}$/, 'makeDocId must be ASCII-safe');
 
+  const futureTs1 = new Date(Date.now() + 60000).toISOString();
+  const futureTs2 = new Date(Date.now() + 120000).toISOString();
   const sampleSnap = {
     key: 'احمد محمد',
     name: 'أحمد محمد',
-    updatedAt: '2026-12-29T10:00:00.000Z',
+    updatedAt: futureTs1,
     sessions: [{ id: 's1', lessonId: 'u1-l1', completed: true, solvedAlone: true, attempts: [] }],
     practice: { 'u1-l1': [{ correct: 5, total: 5, percentage: 100 }] },
     independent: {}
@@ -1426,7 +1448,7 @@ test('CloudSync module encodes/decodes Firestore docs cleanly and HintEngine.mer
       {
         key: 'مني حسن',
         name: 'منى حسن',
-        updatedAt: '2026-12-29T11:00:00.000Z',
+        updatedAt: futureTs2,
         sessions: [{ id: 's2', lessonId: 'u1-l1', completed: true, solvedAlone: true, attempts: [] }],
         practice: {},
         independent: {}

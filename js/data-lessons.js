@@ -70,6 +70,25 @@
         ]
       },
       {
+        id: 'unit-4',
+        term: 1,
+        number: 4,
+        title: 'استعمال الطرائق والخواص للضرب في عدد من رقمين',
+        lessons: [
+          { id: 'u4-l1', code: '4-1', title: 'الحساب الذهني: الضرب في مضاعفات العدد 10', seeded: true },
+          { id: 'u4-l2', code: '4-2', title: 'استعمال النماذج لضرب عدد من رقمين في مضاعفات العدد 10', seeded: true },
+          { id: 'u4-l3', code: '4-3', title: 'التقدير: استعمال التقريب', seeded: true },
+          { id: 'u4-l4', code: '4-4', title: 'التقدير: استعمال الأعداد المتناغمة', seeded: true },
+          { id: 'u4-l5', code: '4-5', title: 'الشبكات ونواتج الضرب الجزئية', seeded: true },
+          { id: 'u4-l6', code: '4-6', title: 'الضرب باستعمال خاصية التوزيع', seeded: true },
+          { id: 'u4-l7', code: '4-7', title: 'استعمال نواتج الضرب الجزئية للضرب في عدد من رقمين', seeded: true },
+          { id: 'u4-l8', code: '4-8', title: 'ضرب عدد من رقمين في مضاعفات العدد 10', seeded: true },
+          { id: 'u4-l9', code: '4-9', title: 'ضرب عدد من رقمين في عدد من رقمين', seeded: true },
+          { id: 'u4-l10', code: '4-10', title: 'متابعة الضرب في عدد من رقمين', seeded: true },
+          { id: 'u4-l11', code: '4-11', title: 'فهم المسألة والمثابرة في حلها', seeded: true }
+        ]
+      },
+      {
         id: 'unit-5',
         term: 1,
         number: 5,

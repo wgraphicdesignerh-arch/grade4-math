@@ -2350,7 +2350,7 @@
           '<div class="kpi-grid">' +
             '<div class="kpi-card accent-emerald"><div class="kpi-val">' + escapeHtml(toArabic(totalCorrect)) + '</div><div class="kpi-label">إجمالي الإجابات الصحيحة</div></div>' +
             '<div class="kpi-card accent-gold"><div class="kpi-val">' + escapeHtml(toArabic(totalWrong)) + '</div><div class="kpi-label">إجمالي الإجابات الخاطئة</div></div>' +
-            '<div class="kpi-card accent-purple"><div class="kpi-val">' + escapeHtml(toArabic(overall.masteredCount || 0)) + ' / ' + escapeHtml(toArabic(overall.totalSeededLessons || 77)) + '</div><div class="kpi-label">الدروس المتقنة</div></div>' +
+            '<div class="kpi-card accent-purple"><div class="kpi-val">' + escapeHtml(toArabic(overall.masteredCount || 0)) + ' / ' + escapeHtml(toArabic(overall.totalSeededLessons || 88)) + '</div><div class="kpi-label">الدروس المتقنة</div></div>' +
             '<div class="kpi-card accent-pink"><div class="kpi-val">' + escapeHtml(toArabic(overall.independentSolvedTotal || 0)) + '</div><div class="kpi-label">أسئلة الاختبار المكتملة</div></div>' +
           '</div>' +
           '<div class="teacher-toolbar">' +
